@@ -1,4 +1,4 @@
-import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
+import { readData, writeData, jsonResponse, previewWriteGuardResponse } from "@/lib/apiHelper";
 import {
   normalizeTechnologies,
   sanitizeProjectFields,
@@ -12,6 +12,8 @@ export async function GET(_, { params }) {
 }
 
 export async function PUT(req, { params }) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   const body = await req.json();
   const projects = await readData("projects.json");
   const idx = projects.findIndex((p) => p.id === Number(params.id));
@@ -28,6 +30,8 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(_, { params }) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   let projects = await readData("projects.json");
   projects = projects.filter((p) => p.id !== Number(params.id));
   await writeData("projects.json", projects);

@@ -1,4 +1,4 @@
-import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
+import { readData, writeData, jsonResponse, previewWriteGuardResponse } from "@/lib/apiHelper";
 import {
   normalizeTechnologies,
   sanitizeProjectFields,
@@ -10,6 +10,8 @@ export async function GET() {
 }
 
 export async function POST(req) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   const body = await req.json();
   const projects = await readData("projects.json");
   const newId = projects.length > 0 ? Math.max(...projects.map((p) => p.id)) + 1 : 1;

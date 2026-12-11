@@ -1,4 +1,4 @@
-import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
+import { readData, writeData, jsonResponse, previewWriteGuardResponse } from "@/lib/apiHelper";
 
 function slugify(title) {
   return String(title)
@@ -14,6 +14,8 @@ export async function GET() {
 }
 
 export async function POST(req) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   const body = await req.json();
   const posts = await readData("posts.json");
 

@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { Resend } from "resend";
-import { jsonResponse } from "@/lib/apiHelper";
+import { jsonResponse, previewWriteGuardResponse } from "@/lib/apiHelper";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -44,6 +44,8 @@ async function isRateLimited(clientKey) {
 }
 
 export async function POST(req) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   try {
     const clientKey =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
