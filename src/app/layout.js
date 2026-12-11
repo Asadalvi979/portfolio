@@ -2,6 +2,8 @@ import { Cormorant, Lato, Spline_Sans_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import LayoutContent from "@/components/LayoutContent";
+import { readData } from "@/lib/apiHelper";
+import { hasPublishedPosts } from "@/lib/journal";
 
 // Digital Universe typography (design-system MD):
 // Cormorant — display/headlines; Lato — body/nav; Spline Sans Mono — labels.
@@ -154,7 +156,25 @@ const websiteSchema = {
   author: { "@type": "Person", name: "Asadullah Sadiq" },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // Stage 2 shared chrome data (server-read once per render; readData is
+  // cached 30s and falls back to src/data JSON locally, Redis in prod):
+  // - hasJournal: true only when >= 1 post is published — the Journal is
+  //   hidden from nav / map / footer at 0 posts and appears automatically
+  //   when the first post is published (see src/lib/journal.js).
+  // - profile + socials: verified contact details for the footer, from
+  //   profile.json / socials.json — never Stitch placeholder copy.
+  const [journalLive, profile, socials] = await Promise.all([
+    hasPublishedPosts(),
+    readData("profile.json"),
+    readData("socials.json"),
+  ]);
+  const chrome = {
+    hasJournal: journalLive,
+    profile: profile ?? {},
+    socials: Array.isArray(socials) ? socials : [],
+  };
+
   return (
     <html lang="en" className="dark">
       <body
@@ -174,7 +194,7 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        <LayoutContent>{children}</LayoutContent>
+        <LayoutContent chrome={chrome}>{children}</LayoutContent>
         <Analytics />
       </body>
     </html>

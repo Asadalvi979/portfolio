@@ -1,0 +1,164 @@
+/**
+ * Shared Digital Universe destinations.
+ *
+ * One definition feeds the desktop nav, the mobile menu, the footer and the
+ * Origin's UniverseMap, so a destination can never exist in one place and
+ * be missing (or mislinked) in another. Every href is a real Next.js route
+ * that exists in `src/app`:
+ *
+ *   /            The Origin        /projects    Project Galaxy
+ *   /skills      Skill Constellation (new minimal route, Stage 2; the full
+ *                constellation screen is a later stage's work)
+ *   /experience  The Journey       /about       Personal World
+ *   /contact     The Signal        /blog        The Journal (conditional)
+ *   /resume      Résumé
+ *
+ * Journal rule: `/blog` is appended ONLY when `hasJournal` is true (see
+ * `src/lib/journal.js` — published-post count from posts.json). At 0
+ * published posts the Journal destination does not exist anywhere.
+ *
+ * Screen-vs-reality notes:
+ * - The Stitch screens label the first destination "Primary Galaxy" and
+ *   caption it "CampNect, FoodLynk & more" — that caption is only true
+ *   because projects.json currently holds exactly CampNect + FoodLynk.
+ *   It is built from the live project titles below by callers that need
+ *   it; this module keeps the static screen caption as a fallback.
+ * - The screens' Journey caption "Riphah & Industry Internships" is kept
+ *   verbatim. No dates, employer names or counts are invented (Phase 01
+ *   F-08: the internship has no dates on record).
+ * - Accents follow the screens: Projects = champagne primary (the
+ *   strongest/most prominent destination), Skills = celestial blue,
+ *   Journey = starlight silver, About/Contact = champagne.
+ */
+
+export const DESTINATION_ACCENTS = {
+  primary: {
+    eyebrow: "text-universe-primary",
+    border: "hover:border-universe-primary",
+    ring: "border-universe-primary/50",
+    disc: "bg-universe-primary/15 border-universe-primary/50 text-universe-primary",
+    orb: "from-universe-primary/80 via-universe-primary-container/60 to-universe-secondary/40",
+  },
+  secondary: {
+    eyebrow: "text-universe-secondary",
+    border: "hover:border-universe-secondary",
+    ring: "border-universe-secondary/40",
+    disc: "bg-universe-secondary-container/60 border-universe-secondary/50 text-universe-secondary",
+    orb: "from-universe-secondary/80 via-universe-secondary-container/60 to-universe-tertiary/40",
+  },
+  tertiary: {
+    eyebrow: "text-universe-tertiary",
+    border: "hover:border-universe-tertiary",
+    ring: "border-universe-tertiary/40",
+    disc: "bg-universe-tertiary-container/20 border-universe-tertiary/50 text-universe-tertiary",
+    orb: "from-universe-tertiary/70 via-universe-tertiary-container/50 to-universe-secondary/30",
+  },
+};
+
+/** All map destinations, in screen order. Journal appended last when live. */
+export function getUniverseDestinations({ hasJournal = false } = {}) {
+  const destinations = [
+    {
+      key: "projects",
+      index: "01",
+      eyebrow: "Primary Galaxy",
+      title: "Projects",
+      caption: "CampNect, FoodLynk & more",
+      href: "/projects",
+      accent: "primary",
+      featured: true,
+      position:
+        "lg:absolute lg:left-0 lg:top-2 lg:max-w-[300px]",
+    },
+    {
+      key: "skills",
+      index: "02",
+      eyebrow: "Constellation",
+      title: "Skills",
+      caption: "Frontend, Backend & Tools",
+      href: "/skills",
+      accent: "secondary",
+      position:
+        "lg:absolute lg:right-0 lg:top-8 lg:max-w-[280px]",
+    },
+    {
+      key: "journey",
+      index: "03",
+      eyebrow: "Orbital Path",
+      title: "Journey",
+      caption: "Riphah & Industry Internships",
+      href: "/experience",
+      accent: "tertiary",
+      position:
+        "lg:absolute lg:bottom-16 lg:left-2 lg:max-w-[280px]",
+    },
+    {
+      key: "about",
+      index: "04",
+      eyebrow: "Personal World",
+      title: "About",
+      caption: "Philosophy & Résumé",
+      href: "/about",
+      accent: "primary",
+      position:
+        "lg:absolute lg:bottom-20 lg:right-2 lg:max-w-[280px]",
+    },
+    {
+      key: "contact",
+      index: "05",
+      eyebrow: "The Signal",
+      title: "Contact",
+      caption: "Send a message across space",
+      href: "/contact",
+      accent: "primary",
+      position:
+        "lg:absolute lg:bottom-0 lg:left-1/2 lg:-translate-x-1/2",
+    },
+  ];
+
+  if (hasJournal) {
+    destinations.push({
+      key: "journal",
+      index: "06",
+      eyebrow: "Field Notes",
+      title: "Journal",
+      caption: "Notes from the build",
+      href: "/blog",
+      accent: "secondary",
+      position:
+        "lg:absolute lg:left-1/2 lg:top-0 lg:-translate-x-1/2",
+    });
+  }
+
+  return destinations;
+}
+
+/**
+ * Desktop / mobile nav links. The screens show
+ * Origin · Projects · Skills · Journey · About · Journal · Contact; Stage 2
+ * follows the brief's nav set instead: Skills lives in the UniverseMap
+ * only (its full screen is a later stage), and Journal is conditional.
+ * The first link is labelled "Origin" (the screens' word for Home).
+ */
+export function getNavLinks({ hasJournal = false } = {}) {
+  const links = [
+    { key: "origin", label: "Origin", href: "/" },
+    { key: "projects", label: "Projects", href: "/projects" },
+    { key: "about", label: "About", href: "/about" },
+    { key: "journey", label: "Journey", href: "/experience" },
+    { key: "contact", label: "Contact", href: "/contact" },
+  ];
+  if (hasJournal) {
+    // Journal sits before Contact, matching the screens' order.
+    links.splice(4, 0, { key: "journal", label: "Journal", href: "/blog" });
+  }
+  return links;
+}
+
+/** Footer destination links: same set as the nav, plus Résumé. */
+export function getFooterLinks({ hasJournal = false } = {}) {
+  return [
+    ...getNavLinks({ hasJournal }),
+    { key: "resume", label: "Résumé", href: "/resume" },
+  ];
+}

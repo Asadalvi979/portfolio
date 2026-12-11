@@ -12,3 +12,11 @@ export { default as Tabs } from "./Tabs";
 export { UniverseInput, UniverseTextarea } from "./UniverseInput";
 export { default as SectionHeading } from "./SectionHeading";
 export { LoadingState, EmptyState, ErrorState } from "./States";
+export { default as UniverseNav } from "./UniverseNav";
+export { default as UniverseFooter } from "./UniverseFooter";
+export { default as UniverseMap } from "./UniverseMap";
+export {
+  getUniverseDestinations,
+  getNavLinks,
+  getFooterLinks,
+} from "./destinations";
