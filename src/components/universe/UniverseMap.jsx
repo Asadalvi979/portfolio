@@ -4,30 +4,38 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { MOTION, useReducedMotion } from "@/lib/universe-motion";
-import OrbitalRings from "./OrbitalRings";
 import { DESTINATION_ACCENTS, getUniverseDestinations } from "./destinations";
 
 /**
- * UniverseMap — the Origin's interactive destination selector.
+ * UniverseMap — the Origin's unified orbital field.
  *
- * Celestial nodes (one per destination) arranged as an orbital field on
- * desktop and a stacked card list on mobile. Each node is a real <button>:
- * hover/focus states, a visible selected state, fully keyboard operable.
- * Selecting a destination plays a short camera-like pan/fade (framer-motion,
- * transform/opacity only, orbital-drift 600ms token) and then navigates to
- * the destination's real route via Next.js navigation. With
- * prefers-reduced-motion the transition is skipped and navigation is
- * immediate. A plain link list (rendered by the homepage below the map)
- * covers visitors who prefer ordinary links — the map is never the only
- * way to travel.
+ * Fidelity round 2: the Origin is ONE composition, per the Stitch Origin
+ * screen. A single wide orbital field (1184×680, three ellipses exactly
+ * as Stitch draws them — dashed gold outer, blue middle, gold inner)
+ * surrounds the central identity card, which is rendered as this
+ * component's `children` and centered INSIDE the field on desktop. The
+ * four destination cards sit at the field corners; Contact is a
+ * bottom-center pill, not a card. On mobile the same children stack in
+ * Stitch order: hero card first, then the "Celestial Destinations" list.
+ *
+ * Atmospheric depth is CSS/SVG only: layered radial-gradient nebula
+ * glows behind the field, a soft gold halo behind the hero, and small
+ * star dots riding the orbital ellipses. No binary assets, no hotlinked
+ * Stitch URLs (the Stitch planet art is login-gated placeholder imagery).
+ *
+ * Each node is a real <button>: hover/focus states, a visible selected
+ * state, fully keyboard operable. Selecting a destination plays a short
+ * camera-like pan/fade (framer-motion, transform/opacity only,
+ * orbital-drift 600ms token) and then navigates to the destination's
+ * real route via Next.js navigation. With prefers-reduced-motion the
+ * transition is skipped and navigation is immediate.
  *
  * Projects (Primary Galaxy) is the strongest destination: first in DOM
- * order, largest node, champagne primary border.
+ * order, largest node, champagne primary border, and a soft gold glow.
  *
  * Journal appears only when `hasJournal` is true (see src/lib/journal.js).
  * No project imagery is used here: planet discs are CSS gradients, never
- * hotlinked Stitch URLs (the Stitch planet art is placeholder, not real
- * screenshots).
+ * hotlinked Stitch URLs.
  */
 
 function NodeIcon({ nodeKey, className = "" }) {
@@ -96,7 +104,66 @@ function NodeIcon({ nodeKey, className = "" }) {
   }
 }
 
-export default function UniverseMap({ hasJournal = false, projectTitles = [] }) {
+/**
+ * OrbitalField — the Stitch ellipse set, drawn to the same 1184×680
+ * viewBox: dashed gold outer ellipse (rx 500 / ry 270), blue middle
+ * ellipse (rx 355 / ry 190), gold inner circle (r 145). Small star dots
+ * ride the ellipses so the field reads as a sky, not empty geometry.
+ * Pure SVG, decorative.
+ */
+function OrbitalField({ className = "" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1184 680"
+      preserveAspectRatio="xMidYMid meet"
+      className={`pointer-events-none ${className}`}
+      focusable="false"
+    >
+      <ellipse
+        cx="592"
+        cy="340"
+        rx="500"
+        ry="270"
+        fill="none"
+        stroke="#4D463A"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+        strokeDasharray="4 6"
+      />
+      <ellipse
+        cx="592"
+        cy="340"
+        rx="355"
+        ry="190"
+        fill="none"
+        stroke="#9FCAFE"
+        strokeOpacity="0.22"
+        strokeWidth="1"
+      />
+      <circle
+        cx="592"
+        cy="340"
+        r="145"
+        fill="none"
+        stroke="#D8B979"
+        strokeOpacity="0.25"
+        strokeWidth="1"
+      />
+      {/* Star dots on the orbits (deterministic positions). */}
+      <circle cx="592" cy="70" r="2.5" fill="#F5D592" />
+      <circle cx="1014" cy="212" r="2" fill="#9FCAFE" />
+      <circle cx="170" cy="468" r="2" fill="#CED7FF" />
+      <circle cx="318" cy="203" r="2" fill="#F5D592" />
+      <circle cx="866" cy="477" r="2" fill="#9FCAFE" />
+      <circle cx="592" cy="195" r="1.8" fill="#D8B979" />
+      <circle cx="740" cy="340" r="1.8" fill="#CED7FF" />
+      <circle cx="444" cy="340" r="1.8" fill="#F5D592" />
+    </svg>
+  );
+}
+
+export default function UniverseMap({ hasJournal = false, projectTitles = [], children }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [selected, setSelected] = useState(null);
@@ -130,14 +197,46 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [] }) 
         transition={{ duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease }}
         className="relative"
       >
-        <div className="relative flex flex-col gap-3 lg:h-[560px] lg:block">
-          {/* Orbital rings behind the nodes (desktop field only). */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:flex lg:items-center lg:justify-center">
-            <OrbitalRings className="h-[520px] w-[520px] opacity-70" rings={3} />
-            <span className="absolute font-label text-label-md text-universe-on-surface-variant">
-              Select a destination
-            </span>
+        {/*
+          Desktop: one 680px orbital field; the hero child is flex-centered
+          inside it, the destination cards are absolutely positioned at the
+          corners, Contact is a bottom-center pill. Mobile: the same
+          children stack — hero first, then the destination list.
+        */}
+        <div className="relative flex flex-col gap-3 lg:h-[680px] lg:items-center lg:justify-center">
+          {/* Atmospheric depth — CSS radial glows only, behind the field. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+            <div
+              className="absolute left-[8%] top-[6%] h-[300px] w-[380px] rounded-full"
+              style={{
+                background:
+                  "radial-gradient(ellipse closest-side, rgba(159, 202, 254, 0.10), transparent 70%)",
+              }}
+            />
+            <div
+              className="absolute bottom-[4%] right-[6%] h-[280px] w-[360px] rounded-full"
+              style={{
+                background:
+                  "radial-gradient(ellipse closest-side, rgba(245, 213, 146, 0.09), transparent 70%)",
+              }}
+            />
+            {/* Soft halo behind the central hero card. */}
+            <div
+              className="absolute left-1/2 top-1/2 h-[420px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                background:
+                  "radial-gradient(ellipse closest-side, rgba(245, 213, 146, 0.08), transparent 70%)",
+              }}
+            />
           </div>
+
+          {/* Orbital ellipses (desktop field only). */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+            <OrbitalField className="h-full w-full" />
+          </div>
+
+          {/* Central identity — the hero card, centered inside the field. */}
+          {children}
 
           <span className="font-label text-label-md text-universe-outline lg:hidden">
             Celestial Destinations
@@ -146,6 +245,7 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [] }) 
           {destinations.map((destination) => {
             const accent = DESTINATION_ACCENTS[destination.accent];
             const isSelected = selected === destination.key;
+            const isPill = destination.pill === true;
             return (
               <button
                 key={destination.key}
@@ -156,25 +256,30 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [] }) 
                 aria-describedby={isSelected ? "universe-map-status" : undefined}
                 className={`group relative z-10 flex w-full items-center gap-4 rounded-xl border bg-universe-surface-container-low/95 p-4 text-left transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-universe-primary lg:w-auto ${
                   destination.featured
-                    ? "border-universe-primary/50 lg:p-5"
+                    ? "border-universe-primary/50 lg:p-5 lg:shadow-[0_0_36px_rgba(245,213,146,0.10)]"
                     : "border-universe-outline-variant"
                 } ${accent.border} ${
                   isSelected ? "border-universe-primary bg-universe-surface-container-high" : ""
-                } ${destination.position}`}
+                } ${destination.position} ${
+                  isPill ? "lg:gap-2 lg:rounded-full lg:px-5 lg:py-2.5" : ""
+                }`}
               >
-                {/* Planet disc — CSS gradient orb, not a Stitch image. */}
+                {/* Planet disc — CSS gradient orb, not a Stitch image.
+                    Hidden on desktop for the Contact pill. */}
                 <span
                   aria-hidden="true"
                   className={`flex shrink-0 items-center justify-center rounded-full border bg-gradient-to-br ${accent.orb} ${
                     destination.featured ? "h-14 w-14" : "h-12 w-12"
-                  }`}
+                  } ${isPill ? "lg:hidden" : ""}`}
                 >
                   <NodeIcon
                     nodeKey={destination.key}
                     className="h-6 w-6 text-universe-surface-container-lowest"
                   />
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span
+                  className={`flex min-w-0 flex-1 flex-col gap-0.5 ${isPill ? "lg:hidden" : ""}`}
+                >
                   <span className={`font-label text-label-sm ${accent.eyebrow}`}>
                     {destination.index} · {destination.eyebrow}
                   </span>
@@ -191,10 +296,22 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [] }) 
                     isSelected
                       ? "text-universe-primary"
                       : "text-universe-on-surface-variant group-hover:translate-x-1 group-hover:text-universe-primary"
-                  }`}
+                  } ${isPill ? "lg:hidden" : ""}`}
                 >
                   →
                 </span>
+                {/* Contact pill label — desktop only; mobile keeps the card. */}
+                {isPill ? (
+                  <span className="hidden items-center gap-2 lg:inline-flex">
+                    <NodeIcon
+                      nodeKey={destination.key}
+                      className="h-5 w-5 text-universe-primary"
+                    />
+                    <span className="font-label text-label-md text-universe-on-surface transition-colors duration-state-change ease-state-change group-hover:text-universe-primary">
+                      {destination.index} · {destination.title} / Send Signal
+                    </span>
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -205,7 +322,7 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [] }) 
         id="universe-map-status"
         role="status"
         aria-live="polite"
-        className="mt-4 min-h-5 text-center font-label text-label-md text-universe-primary"
+        className="mt-3 min-h-5 text-center font-label text-label-md text-universe-primary"
       >
         {selectedDestination
           ? `Charting a course to ${selectedDestination.title}…`

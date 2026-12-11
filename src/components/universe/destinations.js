@@ -82,7 +82,7 @@ export function getUniverseDestinations({ hasJournal = false, projectTitles = []
       accent: "primary",
       featured: true,
       position:
-        "lg:absolute lg:left-0 lg:top-2 lg:max-w-[300px]",
+        "lg:absolute lg:left-0 lg:top-6 lg:max-w-[300px]",
     },
     {
       key: "skills",
@@ -93,7 +93,7 @@ export function getUniverseDestinations({ hasJournal = false, projectTitles = []
       href: "/skills",
       accent: "secondary",
       position:
-        "lg:absolute lg:right-0 lg:top-8 lg:max-w-[280px]",
+        "lg:absolute lg:right-0 lg:top-10 lg:max-w-[280px]",
     },
     {
       key: "journey",
@@ -104,7 +104,7 @@ export function getUniverseDestinations({ hasJournal = false, projectTitles = []
       href: "/experience",
       accent: "tertiary",
       position:
-        "lg:absolute lg:bottom-16 lg:left-2 lg:max-w-[280px]",
+        "lg:absolute lg:bottom-10 lg:left-4 lg:max-w-[280px]",
     },
     {
       key: "about",
@@ -115,7 +115,7 @@ export function getUniverseDestinations({ hasJournal = false, projectTitles = []
       href: "/about",
       accent: "primary",
       position:
-        "lg:absolute lg:bottom-20 lg:right-2 lg:max-w-[280px]",
+        "lg:absolute lg:bottom-12 lg:right-0 lg:max-w-[280px]",
     },
     {
       key: "contact",
@@ -125,8 +125,12 @@ export function getUniverseDestinations({ hasJournal = false, projectTitles = []
       caption: "Send a message across space",
       href: "/contact",
       accent: "primary",
+      // Stitch renders Contact as a bottom-center pill on desktop
+      // ("05 · Contact / Send Signal"), not a full card. UniverseMap
+      // switches its rendering on this flag; mobile keeps the full card.
+      pill: true,
       position:
-        "lg:absolute lg:bottom-0 lg:left-1/2 lg:-translate-x-1/2",
+        "lg:absolute lg:bottom-2 lg:left-1/2 lg:-translate-x-1/2",
     },
   ];
 
