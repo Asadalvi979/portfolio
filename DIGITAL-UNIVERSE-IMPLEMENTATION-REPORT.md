@@ -237,3 +237,120 @@ Workspace file `project-link-corrections-2026-12-11.md` (owner dashboard review)
 - Origin composition is a documented structural deviation from Stitch: the site stacks the hero above the map section on a scrolling page; Stitch centers the hero inside the orbital field (fixed 1024px mock). Restructuring would be a redesign, not a small fix.
 - Dashboard edit-form click-through not browser-tested (no login attempted); `gsap` dependency left in `package.json` (unused).
 - Rollback is unchanged: delete the branch; `master` is untouched at `ffff41a`.
+
+## 12. Visual Fidelity & Experience Refinement (2026-12-11 evening)
+
+Owner review of the Vercel preview (~21:00 PKT): functional but not yet Stitch quality — homepage read like a conventional site (destination cards around empty orbital circles + a duplicate text-heavy "Worlds Built in Code" 4-card grid), planets were flat gradient circles with initials, Galaxy screenshots had mismatched heights/empty space, content was narrow at desktop widths. This round (Stages 1–5) is the ordered fix. Baseline: `~/workspace/digital-universe-work/fidelity-round2/BASELINE-REPORT.md`.
+
+### 12.1 What changed per section
+
+**Stage 1 — Origin rework** (remote `1e63769` "feat(universe): unified orbital Origin hero, remove duplicate project grid"; `src/app/HomeClient.jsx`, `src/components/universe/UniverseMap.jsx`, `src/components/universe/destinations.js`): the identity card is now centered *inside* the orbital field (Stitch composition) instead of stacked above it on a scrolling page, and the duplicate "Worlds Built in Code" 4-card grid is removed — the Galaxy is the single gateway to projects. Destination cards sit at the field corners; selecting one pans/fades the field and navigates.
+
+**Stage 2 — Planets** (remote `1ed6257` "feat(universe): procedural textured planets with distinct identities"; `src/components/universe/PlanetEmblem.jsx`, `src/lib/project-links.js`, `src/app/projects/ProjectsClient.jsx`, `src/app/projects/[id]/ProjectDetailClient.jsx`): flat gradient discs with initials replaced by procedural textured planets — each world gets a distinct SVG/textured identity (hue, texture, ring treatment) instead of a colored circle with a letter. See §12.3 for why no Stitch artwork was used.
+
+**Stage 3 — Galaxy** (remote `2b98669` "feat(universe): Galaxy map and gallery fidelity — planet selectors, balanced previews, lightbox, image-first gallery"; `ProjectsClient.jsx`, `IllustrativePreview.jsx`, `PlanetEmblem.jsx`, `ProjectVisual.jsx`, `ScreenshotLightbox.jsx`, `Tabs.jsx`, `components/universe/index.js`, `lib/project-links.js`, `lib/project-screenshots.js`): planet selector rows with per-world status, balanced desktop+mobile preview panels at fixed heights (no mismatched heights/empty space), image-first gallery (real screenshots where `public/projects/*.png` exist, labelled illustrative preview otherwise), a `ScreenshotLightbox` dialog (backdrop/Close/Escape, focus moves to Close on open), and the Plain List kept as a demoted text link under the two tabs rather than a third equal tab.
+
+**Stage 4 — Animations, desktop space, remaining pages** (remote `f153d68` "feat(universe): coordinated motion, desktop space, remaining-pages fidelity"; 22 files — `src/app/globals.css`, `Starfield.jsx`, `CelestialBackground.jsx`, `UniverseMap.jsx`, `PlanetEmblem.jsx`, `Chip.jsx`, `SectionHeading.jsx`, `UniverseFooter.jsx`, `LayoutContent.jsx`, `UniverseNav.jsx`, `ProjectVisual.jsx`, `IllustrativePreview.jsx`, `ProjectsClient.jsx`, `ProjectDetailClient.jsx`, `projects/[id]/page.js`, `SkillsClient.jsx`, `ExperienceClient.jsx`, `AboutClient.jsx`, `ContactClient.jsx`, `UniverseInput.jsx`, `ContactForm.jsx`, `BlogClient.jsx`): coordinated motion on the Stitch timings (150ms state-change, 320ms surface-enter, 600ms orbital-drift; transform/opacity only), desktop space utilization at 1920/1440/1280 (content no longer narrow), and the same fidelity pass over Skills, Journey, About, Contact, Journal, footer, nav, and inputs.
+
+**Stage 5 — Preview write-guard + final verification** (remote `825977f` "feat(universe): block mutating API writes on Vercel Preview deployments"; see §12.5): a code-level guard refusing all data writes and contact emails on Vercel Preview deployments, plus the final local verification in §12.6. No dashboard UI change — the API guard alone was judged sufficient and lower-risk than touching dashboard forms.
+
+### 12.2 Before/after evidence — local-build captures only
+
+**No live BEFORE or AFTER screenshots exist.** The live preview is behind Vercel Deployment Protection: anonymous requests 302 to `vercel.com/sso-api` (verified by `curl -I` 2026-12-11 17:11 UTC, and again by Playwright in the stage-5 attempt — see §12.4). No login was attempted and no other URL was guessed. All before/after evidence below is therefore from the **local production build** (`next start`, JSON fallback data); the capture script `~/workspace/digital-universe-work/fidelity-round2/capture-round2.js` is ready to re-run the moment the preview is reachable.
+
+Local AFTER set — `~/workspace/digital-universe-work/fidelity-round2/after/` (stages 1–4 plus stage-5 finals):
+
+| Page / state | File |
+|---|---|
+| Origin desktop / mobile / 1920 | `origin-desktop.png`, `origin-mobile.png`, `origin-wide1920.png`, `origin-select-skills-mid.png` |
+| Galaxy Map desktop / mobile / 1920 | `projects-map-desktop.png`, `projects-map-mobile.png`, `projects-map-wide1920.png`, `projects-map-planets-desktop.png`, `projects-map-planets-mobile.png`, `projects-map-foodlynk-final.png` (stage 5) |
+| Galaxy Gallery | `projects-gallery-desktop.png`, `projects-gallery-mobile.png`, `projects-switch-gallery-mid.png`, `projects-gallery-final.png` (stage 5) |
+| Galaxy Plain List | `projects-list-desktop.png`, `projects-list-final.png` (stage 5) |
+| Lightbox | `projects-lightbox-desktop.png`, `projects-lightbox-final.png` (stage 5) |
+| Project World CampNect desktop / mobile / 1920 | `project-1-campnect-desktop.png`, `project-1-campnect-mobile.png`, `project-1-gallery-desktop.png`, `project-1-planet-desktop.png`, `project-1-campnect-wide1920.png` (stage 5) |
+| Skills desktop / mobile / interaction | `skills-desktop.png`, `skills-mobile.png`, `skills-select-backend-mid.png`, `skills-select-backend-settled.png` (re-captured stage 5) |
+| Journey / About / Contact / Journal | `experience-desktop.png`, `experience-mobile.png`, `about-desktop.png`, `about-mobile.png`, `contact-desktop.png`, `contact-mobile.png` (re-captured stage 5), `contact-validation-mobile.png` (stage 5), `blog-desktop.png`, `blog-mobile.png`, `footer-desktop.png` |
+
+Stage-5 finals were viewed: `/projects/1` at 1920 renders cleanly (real CampNect cover screenshot, centered content, 0px overflow); `/contact` at 390 renders cleanly (form, mono labels, no overflow); Skills Backend selection settles on "Backend & APIs" with 2 gold tech pills (Django, PHP); the lightbox opens on FoodLynk's desktop preview, honestly labelled "Illustrative preview — not a screenshot", and closes on Escape.
+
+### 12.3 Stitch-asset verdict — 0/13 recoverable, procedural planets used
+
+Full investigation: `~/workspace/digital-universe-work/stitch-planet-investigation-2026-12-11.md`; `~/workspace/digital-universe-work/stitch-assets/` is intentionally empty (README only). All 13 Stitch images are Google AIDA URLs on `lh3.googleusercontent.com/aida/…`: curl returns HTTP 200 but the body is a Google sign-in HTML page (~1.27 MB, `<title>Sign in - Google Accounts</title>`), after 302s through a re-signed `rd-aida` token to `accounts.google.com`. Variants tried on the CampNect planet URL — `Accept: image/*`, `=s256` size suffix, following the `rd-aida` URL directly — all end at the sign-in page. The images are login-gated/session-bound and cannot be recovered with curl; recovery needs an authenticated Google session in a browser, or the original Stitch export's local `../../images/mockup_*.jpg` files. **Procedural textured planets (Stage 2) are the replacement, by necessity — not a preference.** If a Stitch image is later recovered, save it under `stitch-assets/` first, verify with `file`, and the implementation copies it to `public/planets/`.
+
+### 12.4 Live preview — still blocked (no live testing claimed)
+
+- Preview URL: https://asadullahsadiq-git-redesign-digita-f06320-asadalvi979s-projects.vercel.app/
+- Status at stage 5 (2026-12-11 ~22:05 PKT / 17:11 UTC, after the `825977f` guard push): `curl -I /` → **HTTP 302** `Location: https://vercel.com/sso-api?url=…&nonce=…` (Vercel Deployment Protection). A second Playwright attempt with `capture-round2.js` (log `~/workspace/digital-universe-work/fidelity-round2/capture-round2-stage5.log`) hit the same wall — jobs time out on `networkidle` because the Vercel login page never settles through the proxy, exactly as in the baseline.
+- **Whether the preview deployment has rebuilt to include the round-2 commits cannot be verified anonymously** — the 302 reveals nothing about the deployed commit. Nothing in this report claims live-preview testing; every verification result below is from the local production build.
+- Owner action needed (unchanged from §11): either disable Deployment Protection for this preview deployment in Vercel project settings, or supply a bypass (protection-bypass secret / `?x-vercel-set-bypass-cookie` / an authenticated session cookie). Then re-run `capture-round2.js` for live AFTER shots.
+
+### 12.5 Preview write-guard (Stage 5, remote `825977f`)
+
+**Problem (confirmed by code, HIGH — see §11):** the preview reads production Redis (all 4 projects are visible on it, and they exist only in production Redis), because `src/lib/apiHelper.js` enables Redis whenever `VERCEL_ENV === "production" || NODE_ENV === "production"` and `NODE_ENV` is `"production"` on Preview builds too. Any dashboard write on the preview would write directly into production Redis, and the contact form would send real emails.
+
+**Mutating surface found (30 handlers, 21 files):** POST/PUT/DELETE on projects, categories, certifications, education, experience, posts, profile (PUT), services, skills, socials, techstack (PUT) — all through `writeData` in `src/lib/apiHelper.js` — plus POST `/api/contact` (sends a real email via Resend; its rate-limit counter also writes to Redis). Login/logout/session are NOT guarded: login mints a stateless HMAC cookie and writes no portfolio data (its only Redis use is a failed-attempt counter), and with `ADMIN_EMAIL`/`ADMIN_PASSWORD` scoped Production-only it cannot succeed on a preview at all. Even a logged-in preview session cannot write anything — every data write and the contact send are guarded.
+
+**Guard (centralized, one helper — `src/lib/apiHelper.js`):** `isPreviewDeployment()` (`process.env.VERCEL_ENV === "preview"`), `previewWriteGuardResponse()` returning `{ error: "Writes are disabled on preview deployments" }` with HTTP 403, and a second-layer refusal inside `writeData()` itself (returns `false`, logs a warning) so any future route that forgets the per-route guard still cannot write. All 30 mutating handlers call `previewWriteGuardResponse()` first and return its response when non-null. Production (`VERCEL_ENV === "production"`) and local dev (`VERCEL_ENV` unset) are unaffected — the check is strictly `=== "preview"`.
+
+**Proof (local production build, `next start`; no KV vars set, so the JSON fallback was the only store — production Redis never touched):**
+
+```
+# Server 1: VERCEL_ENV=preview, no admin creds
+GET  /                                  -> 200
+POST /api/contact                        -> 403 {"error":"Writes are disabled on preview deployments"}
+POST /api/projects, PUT /api/projects/1,
+DELETE /api/projects/1                   -> 401 {"error":"Unauthorized"}  (middleware blocks
+                                                                            unauthenticated mutations
+                                                                            before the handler runs)
+GET  /api/projects                       -> 200 (2 projects: CampNect, FoodLynk)
+GET  /dashboard                          -> 307 -> /login
+# Server 2: VERCEL_ENV=preview + dummy local ADMIN_EMAIL/ADMIN_PASSWORD/AUTH_SECRET
+POST /api/auth/login (dummy creds)       -> 200 + session cookie
+POST /api/projects (authenticated)       -> 403 {"error":"Writes are disabled on preview deployments"}
+PUT  /api/projects/1 (authenticated)     -> 403 (same body)
+DELETE /api/projects/1 (authenticated)   -> 403 (same body)
+PUT  /api/skills/xx (authenticated)      -> 403 (same body)
+GET  /api/projects (authenticated)       -> 200, 2 projects
+grep GUARD-PROBE src/data/projects.json  -> 0 (local data untouched)
+# Server 3: VERCEL_ENV unset + same dummy creds (production behavior check)
+POST /api/projects (authenticated)       -> 201 {"id":3,"title":"GUARD-PROBE-NOPREVIEW","technologies":[]}
+                                            (written to LOCAL src/data/projects.json only)
+# afterwards: src/data/projects.json restored byte-identical from backup (diff clean; 2 projects)
+```
+
+**Owner guidance (re-confirmed — the guard is defense-in-depth, env scoping remains the primary control):** in Vercel Project Settings → Environment Variables, scope `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `AUTH_SECRET`, and `RESEND_API_KEY` to **Production-only**, then redeploy the preview. After that the preview falls back to the bundled JSON files and cannot touch production data even without the guard. Until then: browse public pages only; do not log in to `/dashboard` and do not submit the contact form on the preview.
+
+### 12.6 Final verification (Stage 5, local production build)
+
+Script: `~/workspace/digital-universe-work/fidelity-round2/smoke-final.js` (Playwright/Chromium). Build: `npm run build` passes (plain and with `VERCEL_ENV=preview`); `npm run lint` clean, no warnings or errors.
+
+- **8 destinations, 1440 + 390:** `/` `/projects` `/skills` `/experience` `/about` `/blog` `/contact` `/resume` — all **HTTP 200**, exactly 1 `<h1>` each, 0px horizontal overflow.
+- **Galaxy:** planet selection swaps the preview (CampNect → FoodLynk, verified by heading text); Map → Visual Gallery tab switch works; "Plain list" mode works (back-link appears); lightbox opens (dialog present) and closes on Escape.
+- **Project routes:** `/projects/1` and `/projects/2` → 200; `/projects/3` and `/projects/4` → **404 as expected** — local data has only 2 projects (see §12.7).
+- **Dashboard / Journal / contact / resume / focus / motion:** `/dashboard` without a session → 307 to `/login`; Journal links 0 in nav and footer at 0 posts; contact form with an invalid email shows the inline error with **0 POSTs to `/api/contact`**; `/resume` 200; keyboard Tab lands on a link with a visible 2px solid champagne outline; reduced-motion emulation reports the media query active and `scroll-behavior: auto`.
+- **Console/page errors: 0 `pageerror`s on any page.** The only console noise is the known local-only `/_vercel/insights/script.js` 404 (the Vercel Speed Insights script is served by Vercel in production, not by local `next start`) — excluded per the round-1 note, not a defect.
+
+### 12.7 Remaining differences and limitations (with reasons)
+
+- **Origin field opacities / photographic backdrop:** Stitch puts a full-bleed photographic backdrop at 35% opacity behind the orbital field. There is no photo asset for it (see §12.3 — the Origin image is one of the 13 login-gated AIDA URLs), so the field uses the procedural starfield + gradient instead. The composition (card inside the field) now matches Stitch; the photographic layer does not.
+- **Mobile hamburger deviation:** Stitch mobile has a horizontally scrollable nav row and no hamburger; the implementation uses a full-screen animated overlay menu behind a hamburger trigger (documented in `UniverseNav.jsx`). Deliberate — kept from the original build, not reworked in this round.
+- **`/projects/3` (Green Mart) 404s locally** — its record lives only in production Redis; local JSON has CampNect (1) + FoodLynk (2). No record was invented. Same for `/projects/4` (no local record at all). The live preview shows all 4.
+- **CampNect "View Live Demo" button stays hidden** until the dashboard data fix for its project links is applied (stored URL is the stale Railway host, correctly suppressed by the link allow-list). See §11 "Project-link corrections".
+- **Portrait monogram:** the About portrait frame holds an "AS" monogram plate, not a photo — the owner's only portrait file is 150×150px and cannot be carried by the GitHub push path. No hotlinked image, no invented photo.
+- **Philosophy / Interests / Aspirations cards absent:** the Stitch card copy is sample text, not the owner's words — omitted under the no-invention rule, not rebuilt from invented text.
+- **FoodLynk + RGB Color Screen previews are illustrative** (labelled "Illustrative preview — not a screenshot" in the UI and lightbox) — no live site exists to screenshot for either. CampNect + Green Mart use real screenshots where the files exist.
+- **No live-preview verification** (§12.4); no Firefox/Safari or real-device testing in this round; dashboard edit-form click-through still not browser-tested (no login attempted anywhere).
+- **Nothing merged, nothing deployed to production.** `master` remains untouched at `ffff41a`; all round-2 work is on `redesign/digital-universe`. This section was written before its own push commit, so the branch head after pushing §12 is the §12 commit itself (one commit past `825977f`).
+
+### 12.8 Commits (this round)
+
+| Commit | Change |
+|---|---|
+| `1e63769` | Stage 1 — unified orbital Origin hero, remove duplicate project grid |
+| `1ed6257` | Stage 2 — procedural textured planets with distinct identities |
+| `2b98669` | Stage 3 — Galaxy map and gallery fidelity |
+| `f153d68` | Stage 4 — coordinated motion, desktop space, remaining-pages fidelity |
+| `825977f` | Stage 5 — block mutating API writes on Vercel Preview deployments |
+| *(this push)* | §12 — Visual Fidelity & Experience Refinement report |
+
+Draft PR #1 (base `master`) remains open; review the preview (Origin, Galaxy, project pages) and say approve or what to change.
