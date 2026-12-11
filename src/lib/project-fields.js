@@ -21,6 +21,10 @@
  * - `image` and screenshot `src` values must be local paths (starting with
  *   "/" but not "//"); external URLs are dropped, never stored — the site
  *   never hotlinks images.
+ * - `technologies` is normalised to an array of trimmed strings (see
+ *   normalizeTechnologies): a missing / null / string value becomes [] or
+ *   a split list, so a bad value can never be stored and a cleared form
+ *   field clears the record.
  * - Unknown fields pass through untouched, exactly as before.
  */
 const OPTIONAL_STRING_FIELDS = [
@@ -77,9 +81,41 @@ function cleanScreenshot(entry) {
   return { src, device, alt, caption };
 }
 
+/**
+ * Normalise a `technologies` value to an array of trimmed, non-empty
+ * strings. Accepts the stored array form, a comma-separated string (the
+ * dashboard form's input shape), and anything else — missing, null, a
+ * number, an object — as []. Non-string entries inside an array are
+ * dropped, so a record can never carry a value the renderers cannot map
+ * over. Used by the API sanitizer, the dashboard, and the public-field
+ * serializer alike, so all three agree on the shape.
+ */
+export function normalizeTechnologies(value) {
+  if (typeof value === "string") {
+    return value
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+  }
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((t) => typeof t === "string")
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
 export function sanitizeProjectFields(body) {
   if (!body || typeof body !== "object") return {};
   const out = {};
+
+  // `technologies` is the field the dashboard list/edit form assumes is an
+  // array (Stage 8 report): a record that lacks it, or stores a string /
+  // null / non-string entries, crashed `startEdit` (.join) and the list
+  // (.map). Normalise here so a bad value can never be stored, exactly
+  // like the optional fields below.
+  if ("technologies" in body) {
+    out.technologies = normalizeTechnologies(body.technologies);
+  }
 
   for (const field of OPTIONAL_STRING_FIELDS) {
     if (field in body) {

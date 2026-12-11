@@ -1,5 +1,6 @@
 import { readData } from "@/lib/apiHelper";
 import { countPublishedPosts } from "@/lib/journal";
+import { toPublicProjects } from "@/lib/public-project";
 import HomeClient from "./HomeClient";
 
 // Content comes from Redis and is editable via the dashboard, so this page
@@ -13,9 +14,11 @@ export default async function Home() {
     readData("posts.json"),
   ]);
 
+  // Only the public rendering fields cross into the client (see
+  // src/lib/public-project.js) — full records never enter the RSC payload.
   return (
     <HomeClient
-      projectsData={Array.isArray(projectsData) ? projectsData : []}
+      projectsData={toPublicProjects(projectsData)}
       profile={profile ?? {}}
       hasJournal={countPublishedPosts(posts) > 0}
     />

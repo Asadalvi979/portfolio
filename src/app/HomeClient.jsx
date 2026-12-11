@@ -26,8 +26,8 @@ import {
  * access, and a compact preview of selected work. The old long-scroll
  * sections (HeroSection, TechStackSection, AboutPreview, FeaturedProjects,
  * ServicesSection) and the Lenis smooth-scroll wiring are gone with the
- * old homepage; they are not deleted as files, only no longer rendered
- * here.
+ * old homepage; their files were deleted in Stage A (they were unmounted
+ * since Stage 2 and held the obsolete "Coding Hours 2000+" stat).
  *
  * Copy — screens' exact hero copy, kept because it is truthful:
  * "Full Stack Developer & Software Engineering student at Riphah

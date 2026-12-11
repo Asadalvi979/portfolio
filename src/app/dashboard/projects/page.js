@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { normalizeTechnologies } from "@/lib/project-fields";
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState([]);
@@ -71,7 +72,9 @@ export default function ProjectsPage() {
   async function fetchProjects() {
     setLoading(true);
     const data = await fetch("/api/projects").then((r) => r.json());
-    setProjects(data);
+    // The API returns an array, but never trust the shape: a bad record or
+    // a failed read must not crash the list below.
+    setProjects(Array.isArray(data) ? data : []);
     setLoading(false);
   }
 
@@ -86,11 +89,17 @@ export default function ProjectsPage() {
   }
 
   function startEdit(project) {
+    // Stage A fix: records may lack `technologies` (missing / null / a
+    // string from an old import). The old code called
+    // `project.technologies.join(", ")` unguarded and crashed the whole
+    // dashboard page. normalizeTechnologies accepts every shape and
+    // returns an array, so editing such a record now opens with an empty
+    // Technologies field instead of throwing.
     setForm({
-      title: project.title,
-      category: project.category,
-      description: project.description,
-      technologies: project.technologies.join(", "),
+      title: project.title ?? "",
+      category: project.category ?? "fullstack",
+      description: project.description ?? "",
+      technologies: normalizeTechnologies(project.technologies).join(", "),
       github: project.github || "",
       live: project.live || "",
       problem: project.problem || "",
@@ -127,7 +136,7 @@ export default function ProjectsPage() {
       .filter((s) => s.src !== "");
     const body = {
       ...form,
-      technologies: form.technologies.split(",").map((t) => t.trim()).filter(Boolean),
+      technologies: normalizeTechnologies(form.technologies),
       features,
       screenshots,
     };
@@ -217,7 +226,7 @@ export default function ProjectsPage() {
                 value={form.technologies}
                 onChange={(e) => setForm({ ...form, technologies: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
-                placeholder="HTML, CSS, JavaScript, React"
+                placeholder="HTML, CSS, JavaScript, Django"
               />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -422,7 +431,7 @@ export default function ProjectsPage() {
                 </div>
                 <p className="text-muted text-sm truncate">{project.description}</p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {project.technologies.map((t) => (
+                  {normalizeTechnologies(project.technologies).map((t) => (
                     <span key={t} className="px-2 py-0.5 rounded-md bg-dark-200 text-light-400 dark:text-muted text-xs">
                       {t}
                     </span>

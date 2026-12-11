@@ -12,47 +12,83 @@
 :root {
   /* Champagne primary */
   --color-primary: #f5d592;
+  --color-primary-rgb: 245 213 146;
   --color-on-primary: #3f2e00;
+  --color-on-primary-rgb: 63 46 0;
   --color-primary-container: #d8b979;
+  --color-primary-container-rgb: 216 185 121;
   --color-on-primary-container: #5f4914;
+  --color-on-primary-container-rgb: 95 73 20;
   /* Celestial blue secondary */
   --color-secondary: #9fcafe;
+  --color-secondary-rgb: 159 202 254;
   --color-on-secondary: #003258;
+  --color-on-secondary-rgb: 0 50 88;
   --color-secondary-container: #164976;
+  --color-secondary-container-rgb: 22 73 118;
   --color-on-secondary-container: #8db8eb;
+  --color-on-secondary-container-rgb: 141 184 235;
   /* Starlight silver tertiary */
   --color-tertiary: #ced7ff;
+  --color-tertiary-rgb: 206 215 255;
   --color-on-tertiary: #232f53;
+  --color-on-tertiary-rgb: 35 47 83;
   --color-tertiary-container: #b0bbe8;
+  --color-tertiary-container-rgb: 176 187 232;
   --color-on-tertiary-container: #3f4a71;
+  --color-on-tertiary-container-rgb: 63 74 113;
   /* Error */
   --color-error: #ffb4ab;
+  --color-error-rgb: 255 180 171;
   --color-on-error: #690005;
+  --color-on-error-rgb: 105 0 5;
   --color-error-container: #93000a;
+  --color-error-container-rgb: 147 0 10;
   --color-on-error-container: #ffdad6;
+  --color-on-error-container-rgb: 255 218 214;
   /* Background / surface — deep midnight, never pure black */
   --color-background: #10131d;
+  --color-background-rgb: 16 19 29;
   --color-on-background: #e0e2f0;
+  --color-on-background-rgb: 224 226 240;
   --color-surface: #10131d;
+  --color-surface-rgb: 16 19 29;
   --color-surface-dim: #10131d;
+  --color-surface-dim-rgb: 16 19 29;
   --color-surface-bright: #363944;
+  --color-surface-bright-rgb: 54 57 68;
   --color-surface-container-lowest: #0b0e18;
+  --color-surface-container-lowest-rgb: 11 14 24;
   --color-surface-container-low: #181b25;
+  --color-surface-container-low-rgb: 24 27 37;
   --color-surface-container: #1c1f2a;
+  --color-surface-container-rgb: 28 31 42;
   --color-surface-container-high: #272a34;
+  --color-surface-container-high-rgb: 39 42 52;
   --color-surface-container-highest: #32343f;
+  --color-surface-container-highest-rgb: 50 52 63;
   --color-on-surface: #e0e2f0;
+  --color-on-surface-rgb: 224 226 240;
   --color-surface-variant: #4d463a;
+  --color-surface-variant-rgb: 77 70 58;
   --color-on-surface-variant: #d0c5b5;
+  --color-on-surface-variant-rgb: 208 197 181;
   /* Outlines */
   --color-outline: #999081;
+  --color-outline-rgb: 153 144 129;
   --color-outline-variant: #4d463a;
+  --color-outline-variant-rgb: 77 70 58;
   /* Inverse */
   --color-inverse-surface: #e0e2f0;
+  --color-inverse-surface-rgb: 224 226 240;
   --color-inverse-on-surface: #2d303b;
+  --color-inverse-on-surface-rgb: 45 48 59;
   --color-inverse-primary: #735b25;
+  --color-inverse-primary-rgb: 115 91 37;
   --color-shadow: #000000;
+  --color-shadow-rgb: 0 0 0;
   --color-scrim: #000000;
+  --color-scrim-rgb: 0 0 0;
 
   /* Motion tokens (design-system MD) */
   --motion-state-change: 150ms ease-out;
@@ -228,32 +264,6 @@
     }
   }
 
-  .floating-icon {
-    animation: floatIcon 8s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  @keyframes floatIcon {
-    0%,
-    100% {
-      transform: translate(0, 0) rotate(0deg);
-    }
-    25% {
-      transform: translate(10px, -15px) rotate(5deg);
-    }
-    50% {
-      transform: translate(-10px, 10px) rotate(-5deg);
-    }
-    75% {
-      transform: translate(5px, 15px) rotate(3deg);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .floating-icon {
-      animation: none;
-    }
-  }
 }
 
 .lenis.lenis-smooth {

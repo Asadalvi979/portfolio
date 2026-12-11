@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { readData } from "@/lib/apiHelper";
+import { toPublicProject, toPublicProjects } from "@/lib/public-project";
 import ProjectDetailClient from "./ProjectDetailClient";
 
 export default async function ProjectDetail({ params }) {
@@ -32,7 +33,16 @@ export default async function ProjectDetail({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
         />
       )}
-      <ProjectDetailClient project={project} related={related} index={index} />
+      {/*
+        Only the public rendering fields cross into the client (see
+        src/lib/public-project.js) — the full record and the full related
+        records never enter the RSC payload.
+      */}
+      <ProjectDetailClient
+        project={toPublicProject(project)}
+        related={toPublicProjects(related)}
+        index={index}
+      />
     </>
   );
 }

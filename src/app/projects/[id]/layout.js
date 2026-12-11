@@ -1,4 +1,5 @@
 import { readData } from "@/lib/apiHelper";
+import { normalizeTechnologies } from "@/lib/project-fields";
 
 const SITE_URL = "https://www.asadullahsadiq.me";
 
@@ -15,9 +16,10 @@ export async function generateMetadata({ params }) {
     };
   }
 
+  const techList = normalizeTechnologies(project.technologies);
   const description =
     project.description?.slice(0, 155) ||
-    `A project by Asadullah Sadiq built with ${project.technologies?.join(", ") || "modern web technologies"}.`;
+    `A project by Asadullah Sadiq built with ${techList.length > 0 ? techList.join(", ") : "modern web technologies"}.`;
   const ogImage = `/og/projects/${project.id}.png`;
 
   return {

@@ -1,4 +1,5 @@
 import { readData } from "@/lib/apiHelper";
+import { toPublicProjects } from "@/lib/public-project";
 import ProjectsClient from "./ProjectsClient";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +10,11 @@ export default async function Projects() {
     readData("categories.json"),
   ]);
 
+  // Only the public rendering fields cross into the client (see
+  // src/lib/public-project.js) — full records never enter the RSC payload.
   return (
     <ProjectsClient
-      projectsData={Array.isArray(projects) ? projects : []}
+      projectsData={toPublicProjects(projects)}
       categories={Array.isArray(categories) ? categories : []}
     />
   );

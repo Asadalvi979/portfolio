@@ -1,5 +1,8 @@
 import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
-import { sanitizeProjectFields } from "@/lib/project-fields";
+import {
+  normalizeTechnologies,
+  sanitizeProjectFields,
+} from "@/lib/project-fields";
 
 export async function GET() {
   const projects = await readData("projects.json");
@@ -14,6 +17,10 @@ export async function POST(req) {
   // null/[]) and override the raw body; every other field passes through
   // exactly as before, so existing records and clients are unaffected.
   const newProject = { id: newId, ...body, ...sanitizeProjectFields(body) };
+  // Stage A: a record must never be stored without a `technologies`
+  // array — the dashboard list/edit form assumes one. Missing / null /
+  // string values become [] (or a split list).
+  newProject.technologies = normalizeTechnologies(newProject.technologies);
   projects.push(newProject);
   await writeData("projects.json", projects);
   return jsonResponse(newProject, 201);

@@ -40,7 +40,13 @@ export const metadata = {
     template: "%s | Asadullah Sadiq",
   },
   description:
-    "Asadullah Sadiq — Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with React, Next.js, Django, and PHP. Available for freelance projects and full-time opportunities.",
+    // Stage A: stack wording matches the verified data only — skills.json /
+    // techStack.json / projects.json list HTML, CSS, JavaScript, Bootstrap,
+    // Django, PHP, MySQL, SQLite, C++, Python. React / Next.js /
+    // TypeScript / MongoDB are NOT in his verified stack, so they are not
+    // claimed here (the site itself runs on Next.js, but that is the
+    // implementation detail, not his skill claim).
+    "Asadullah Sadiq — Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with Django, PHP, JavaScript, and MySQL. Available for freelance projects and full-time opportunities.",
   keywords: [
     "Asadullah Sadiq",
     "Full Stack Developer in Sahiwal",
@@ -51,7 +57,7 @@ export const metadata = {
     "Full Stack Developer",
     "Web Developer",
     "Freelance Web Developer",
-    "React Developer",
+    "PHP Developer",
     "Django Developer",
     "Portfolio",
   ],
@@ -106,7 +112,7 @@ const personSchema = {
   email: "mailto:asadullahsadiqalvi@gmail.com",
   jobTitle: "Full Stack Developer",
   description:
-    "Asadullah Sadiq is a Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with React, Next.js, Django, and PHP.",
+    "Asadullah Sadiq is a Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with Django, PHP, JavaScript, and MySQL.",
   address: {
     "@type": "PostalAddress",
     addressLocality: "Sahiwal",
@@ -134,8 +140,8 @@ const personSchema = {
   knowsAbout: [
     "Full Stack Development",
     "Web Development",
-    "React",
-    "Next.js",
+    "JavaScript",
+    "Bootstrap",
     "Django",
     "PHP",
     "MySQL",

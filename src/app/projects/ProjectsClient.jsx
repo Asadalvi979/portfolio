@@ -10,11 +10,12 @@ import {
   SectionHeading,
   Tabs,
   PlanetEmblem,
-  IllustrativePreview,
+  ProjectVisual,
   EmptyState,
 } from "@/components/universe";
 import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 import { orbitLabel } from "@/lib/project-links";
+import { firstScreenshotSrc } from "@/lib/project-screenshots";
 
 /**
  * ProjectsClient — Project Galaxy (Stage 3).
@@ -29,9 +30,12 @@ import { orbitLabel } from "@/lib/project-links";
  *   transition (instant when reduced motion is preferred). Selected state
  *   is visible (champagne ring + "Selected" badge + aria-pressed).
  *   Explore is a separate tap from selection.
- * - Visual Gallery: image-rich cards with LARGE illustrative previews,
- *   each labelled "Illustrative preview — not a screenshot". Never a
- *   Stitch image, never a hotlink.
+ * - Visual Gallery: image-rich cards with LARGE previews — the real
+ *   screenshot where one exists (Stage B: CampNect, Green Mart), otherwise
+ *   a labelled illustrative preview. Each fallback is labelled
+ *   "Illustrative preview — not a screenshot". Never a Stitch image,
+ *   never a hotlink, never a broken image (ProjectVisual swaps to the
+ *   illustration when a capture file is absent).
  * - Plain List: a conventional accessible table of the same records — the
  *   always-available browsing alternative, with no decoration dependency.
  *
@@ -82,7 +86,9 @@ export default function ProjectsClient({ projectsData, categories }) {
           p.title?.toLowerCase().includes(query) ||
           p.description?.toLowerCase().includes(query) ||
           (Array.isArray(p.technologies) &&
-            p.technologies.some((t) => t.toLowerCase().includes(query)))
+            p.technologies.some(
+              (t) => typeof t === "string" && t.toLowerCase().includes(query)
+            ))
       );
     }
     return list;
@@ -189,7 +195,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                 role="tabpanel"
                 id="panel-galaxy-map"
                 aria-labelledby="tab-map"
-                className="relative z-10 grid gap-8 lg:grid-cols-5"
+                className="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-5"
               >
                 {/* Orbit list */}
                 <div className="lg:col-span-2">
@@ -296,15 +302,17 @@ export default function ProjectsClient({ projectsData, categories }) {
                             Desktop + Mobile
                           </span>
                         </div>
-                        <div className="grid gap-6 sm:grid-cols-5">
-                          <IllustrativePreview
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-5">
+                          <ProjectVisual
                             project={selected}
+                            src={firstScreenshotSrc(selected, "desktop")}
                             variant="desktop"
                             caption="Desktop Interface"
                             className="sm:col-span-3"
                           />
-                          <IllustrativePreview
+                          <ProjectVisual
                             project={selected}
+                            src={firstScreenshotSrc(selected, "mobile")}
                             variant="mobile"
                             caption="Mobile"
                             className="sm:col-span-2"
@@ -353,7 +361,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                 role="tabpanel"
                 id="panel-visual-gallery"
                 aria-labelledby="tab-gallery"
-                className="relative z-10 grid gap-6 md:grid-cols-2"
+                className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2"
               >
                 {filtered.map((project, i) => (
                   <motion.article
@@ -368,7 +376,11 @@ export default function ProjectsClient({ projectsData, categories }) {
                     }}
                     className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6"
                   >
-                    <IllustrativePreview project={project} variant="desktop" />
+                    <ProjectVisual
+                      project={project}
+                      src={firstScreenshotSrc(project, "desktop")}
+                      variant="desktop"
+                    />
                     <div className="flex items-start gap-4">
                       <PlanetEmblem project={project} size="sm" />
                       <div className="min-w-0">

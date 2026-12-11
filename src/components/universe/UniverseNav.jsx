@@ -20,17 +20,15 @@ import { getNavLinks } from "./destinations";
  *   instead of the screens' horizontally scrollable nav row: the row hid
  *   destinations off-screen with no affordance, and the overlay is the
  *   accessible pattern (Escape to close, focus returned to the trigger).
- * - Skills is NOT a nav link in Stage 2 (it lives in the UniverseMap;
- *   its full screen is a later stage). Journal appears only when
- *   `hasJournal` is true (see src/lib/journal.js).
+ * - Journal appears only when `hasJournal` is true (see src/lib/journal.js).
  *
  * Theme: NO theme toggle is rendered. Dark is the approved primary theme
- * and the universe tokens are dark-only — the old ThemeToggle flips the
+ * and the universe tokens are dark-only — the old ThemeToggle flipped the
  * `dark` class on <html>, which would put the light old-page palette
- * against dark-only universe surfaces. The toggle component is left in
- * place (src/components/ThemeToggle.jsx) for a later stage to revisit if
- * a light universe theme is ever designed; until then the header stays
- * dark-only by design.
+ * against dark-only universe surfaces. The toggle component was deleted
+ * in Stage A (unmounted since Stage 2, confirmed unreferenced); if a
+ * light universe theme is ever designed, a new toggle is written for it.
+ * Until then the header stays dark-only by design.
  */
 
 function MapIcon({ className = "" }) {

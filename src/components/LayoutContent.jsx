@@ -10,8 +10,9 @@ import { MOTION, useReducedMotion } from "@/lib/universe-motion";
 // Stage 2: the shared Digital Universe chrome (UniverseNav + UniverseFooter)
 // renders on every page except the auth/admin routes, which keep rendering
 // with no chrome at all — exactly as the old Navbar/Footer did. The old
-// components are NOT deleted yet (later stages remove them); they are
-// simply no longer mounted in this layout path.
+// components were deleted in Stage A (unmounted since Stage 2, confirmed
+// unreferenced by grep across src/); they are no longer mounted in this
+// layout path.
 //
 // `chrome` comes from the root layout (server): hasJournal (published-post
 // count — see src/lib/journal.js), profile + socials (verified data from
