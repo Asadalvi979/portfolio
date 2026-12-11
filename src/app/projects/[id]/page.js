@@ -3,9 +3,12 @@ import ProjectDetailClient from "./ProjectDetailClient";
 
 export default async function ProjectDetail({ params }) {
   const projects = await readData("projects.json");
-  const project = Array.isArray(projects)
-    ? projects.find((p) => p.id === Number(params.id))
-    : null;
+  const list = Array.isArray(projects) ? projects : [];
+  const index = list.findIndex((p) => p.id === Number(params.id));
+  const project = index >= 0 ? list[index] : null;
+  // Related worlds: every OTHER real record, in record order. Each links
+  // to its own /projects/[id] page — never a shared detail link.
+  const related = project ? list.filter((p) => p.id !== project.id) : [];
 
   const breadcrumbSchema = project
     ? {
@@ -27,7 +30,7 @@ export default async function ProjectDetail({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
         />
       )}
-      <ProjectDetailClient project={project} />
+      <ProjectDetailClient project={project} related={related} index={index} />
     </>
   );
 }
