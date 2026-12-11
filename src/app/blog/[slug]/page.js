@@ -1,4 +1,5 @@
 import { readData } from "@/lib/apiHelper";
+import { getPostImage } from "@/lib/post-image";
 import PostClient from "./PostClient";
 
 const SITE_URL = "https://www.asadullahsadiq.me";
@@ -16,6 +17,8 @@ export async function generateMetadata({ params }) {
     };
   }
 
+  const image = getPostImage(post);
+
   return {
     title: post.title,
     description: post.description || `An article by Asadullah Sadiq: ${post.title}`,
@@ -27,15 +30,39 @@ export async function generateMetadata({ params }) {
       url: `/blog/${post.slug}`,
       publishedTime: post.date ? `${post.date}T00:00:00` : undefined,
       tags: post.tags,
+      // Only a record-supplied local image is ever used as the share image.
+      ...(image && image.startsWith("/")
+        ? { images: [{ url: image, alt: post.title }] }
+        : {}),
     },
   };
 }
 
 export default async function PostPage({ params }) {
   const posts = await readData("posts.json");
-  const post = (Array.isArray(posts) ? posts : []).find(
-    (p) => p.slug === params.slug
-  );
+  const list = Array.isArray(posts) ? posts : [];
+  const post = list.find((p) => p.slug === params.slug);
+
+  // Related articles: other real published posts, shared tags first, then
+  // newest. Omitted entirely when there are none.
+  const related =
+    post && post.published
+      ? list
+          .filter((p) => p.published && p.slug !== post.slug)
+          .map((p) => ({
+            post: p,
+            shared: (p.tags || []).filter((t) =>
+              (post.tags || []).includes(t)
+            ).length,
+          }))
+          .sort(
+            (a, b) =>
+              b.shared - a.shared ||
+              (b.post.date || "").localeCompare(a.post.date || "")
+          )
+          .slice(0, 3)
+          .map(({ post: p }) => p)
+      : [];
 
   const articleSchema = post
     ? {
@@ -60,7 +87,10 @@ export default async function PostPage({ params }) {
     : null;
 
   return (
-    <PostClient post={post && post.published ? post : null}>
+    <PostClient
+      post={post && post.published ? post : null}
+      related={related}
+    >
       {articleSchema && (
         <script
           type="application/ld+json"

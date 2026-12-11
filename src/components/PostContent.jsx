@@ -9,10 +9,10 @@ function renderInline(text) {
     .replaceAll(">", "&gt;");
 
   return escaped
-    .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-text-dark dark:text-text">$1</strong>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-universe-on-surface">$1</strong>')
     .replace(
       /`([^`]+)`/g,
-      '<code class="px-1.5 py-0.5 rounded-md bg-light-100 dark:bg-dark-200/60 text-accent font-code text-[0.9em]">$1</code>'
+      '<code class="px-1.5 py-0.5 rounded-md bg-universe-surface-container-high text-universe-primary font-code text-[0.9em]">$1</code>'
     );
 }
 
@@ -29,7 +29,7 @@ export default function PostContent({ content }) {
       elements.push(
         <ul
           key={`ul-${key++}`}
-          className="space-y-2 my-6 pl-6 list-disc text-light-400 dark:text-muted leading-relaxed"
+          className="space-y-2 my-6 pl-6 list-disc text-universe-on-surface-variant leading-relaxed"
         >
           {listItems.map((item, i) => (
             <li key={i} dangerouslySetInnerHTML={{ __html: renderInline(item) }} />
@@ -58,7 +58,7 @@ export default function PostContent({ content }) {
       elements.push(
         <h3
           key={`h3-${key++}`}
-          className="text-xl font-bold font-heading text-text-dark dark:text-text mt-8 mb-3"
+          className="text-xl font-bold font-headline text-universe-on-surface mt-8 mb-3"
           dangerouslySetInnerHTML={{ __html: renderInline(block.slice(4)) }}
         />
       );
@@ -66,7 +66,7 @@ export default function PostContent({ content }) {
       elements.push(
         <h2
           key={`h2-${key++}`}
-          className="text-2xl font-bold font-heading text-text-dark dark:text-text mt-10 mb-4"
+          className="text-2xl font-bold font-headline text-universe-on-surface mt-10 mb-4"
           dangerouslySetInnerHTML={{ __html: renderInline(block.slice(3)) }}
         />
       );
@@ -74,7 +74,7 @@ export default function PostContent({ content }) {
       elements.push(
         <p
           key={`p-${key++}`}
-          className="text-light-400 dark:text-muted leading-relaxed my-4 text-base md:text-lg"
+          className="text-universe-on-surface-variant leading-relaxed my-4 text-base md:text-lg"
           dangerouslySetInnerHTML={{ __html: renderInline(block) }}
         />
       );

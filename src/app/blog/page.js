@@ -6,16 +6,16 @@ import BlogClient from "./BlogClient";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Blog — Articles & Tutorials",
+  title: "The Journal — Field Notes from the Cosmos",
   description:
-    "Articles by Asadullah Sadiq on full-stack development, Django, React, Next.js, and lessons learned from building real projects.",
+    "Editorial writing by Asadullah Sadiq on software engineering, full-stack architecture, and lessons learned while building CampNect.",
   alternates: { canonical: "/blog" },
   openGraph: {
-    title: "Blog — Articles by Asadullah Sadiq",
+    title: "The Journal — Field Notes by Asadullah Sadiq",
     description:
       "Full-stack development articles, tutorials, and project build experiences.",
     url: "/blog",
-    images: [{ url: "/og/blog-listing.png", width: 1200, height: 630, alt: "Blog — Articles by Asadullah Sadiq" }],
+    images: [{ url: "/og/blog-listing.png", width: 1200, height: 630, alt: "The Journal — Field Notes by Asadullah Sadiq" }],
   },
 };
 

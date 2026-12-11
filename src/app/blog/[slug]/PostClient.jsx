@@ -1,10 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { FiCalendar, FiTag, FiArrowLeft } from "react-icons/fi";
-import AnimatedSection from "@/components/AnimatedSection";
+import {
+  CelestialBackground,
+  Chip,
+  EmptyState,
+  SectionHeading,
+} from "@/components/universe";
 import PostContent from "@/components/PostContent";
+import { getPostImage } from "@/lib/post-image";
 
+/**
+ * Journal article detail (Stage 5).
+ *
+ * Derived from the approved Journal layout + universe tokens — there is
+ * no separate Stitch detail screen, so no new creative direction is
+ * introduced: celestial background, Cormorant title, mono publication
+ * metadata, and the existing PostContent renderer (its colours are the
+ * universe tokens; its rendering logic is untouched).
+ *
+ * CONTENT TRUTH: the post record carries a date and tags but no
+ * read-time field, so no read time is shown. An image renders only when
+ * the record supplies one. Related articles are other real published
+ * posts only; the section is omitted when there are none.
+ */
 function formatDate(date) {
   try {
     return new Date(date + "T00:00:00").toLocaleDateString("en-US", {
@@ -17,73 +36,129 @@ function formatDate(date) {
   }
 }
 
-export default function PostClient({ post, children }) {
+export default function PostClient({ post, related = [], children }) {
   if (!post) {
     return (
-      <div className="pt-24 section-padding text-center">
-        <p className="text-muted text-lg">Article not found.</p>
-        <Link href="/blog" className="text-accent mt-4 inline-block hover:underline">
-          ← Back to Blog
-        </Link>
-      </div>
+      <CelestialBackground
+        variant="section"
+        className="bg-universe-surface-container-lowest"
+      >
+        <div className="universe-container py-12 md:py-16">
+          <EmptyState
+            title="Article not found"
+            description="This essay may have been moved, or it is not published yet."
+            actionLabel="Return to The Journal"
+            actionHref="/blog"
+          />
+        </div>
+      </CelestialBackground>
     );
   }
 
-  return (
-    <div className="pt-24">
-      {children}
-      <section className="section-padding">
-        <div className="section-container max-w-3xl">
-          <AnimatedSection>
-            <Link
-              href="/blog"
-              className="inline-flex items-center gap-2 text-muted hover:text-accent text-sm mb-8 transition-colors"
-            >
-              <FiArrowLeft className="w-4 h-4" />
-              Back to Blog
-            </Link>
-          </AnimatedSection>
+  const image = getPostImage(post);
+  const others = Array.isArray(related) ? related : [];
 
-          <AnimatedSection delay={0.1}>
-            <article>
-              <header className="mb-8">
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold font-heading leading-tight text-text-dark dark:text-text">
-                  {post.title}
-                </h1>
-                <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-light-400 dark:text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FiCalendar className="w-4 h-4" />
+  return (
+    <CelestialBackground
+      variant="section"
+      className="bg-universe-surface-container-lowest"
+    >
+      {children}
+      <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+          <Link
+            href="/blog"
+            className="inline-flex min-h-[44px] w-fit items-center gap-2 font-body text-label-lg text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+          >
+            ← Return to The Journal
+          </Link>
+
+          <article className="flex flex-col gap-6">
+            <header className="flex flex-col gap-4">
+              <span className="font-label text-label-md text-universe-primary">
+                The Journal
+              </span>
+              <h1 className="font-display text-display-md-mobile text-balance text-universe-on-surface md:text-display-md">
+                {post.title}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {post.date ? (
+                  <span className="font-label text-label-md text-universe-on-surface-variant">
                     {formatDate(post.date)}
                   </span>
-                  {post.tags?.length > 0 && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <FiTag className="w-4 h-4" />
-                      {post.tags.join(", ")}
-                    </span>
-                  )}
+                ) : null}
+                <span className="font-body text-body-sm text-universe-on-surface-variant">
+                  By Asadullah Sadiq
+                </span>
+              </div>
+              {post.tags?.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {post.tags.map((tag) => (
+                    <Chip key={tag} variant="tag">
+                      {tag}
+                    </Chip>
+                  ))}
                 </div>
-              </header>
+              ) : null}
+            </header>
 
+            {image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={image}
+                alt={post.title}
+                className="w-full rounded-xl border border-universe-outline-variant object-cover"
+              />
+            ) : null}
+
+            {post.description ? (
+              <p className="border-l-2 border-universe-primary/50 pl-4 font-body text-body-lg text-universe-on-surface-variant text-pretty">
+                {post.description}
+              </p>
+            ) : null}
+
+            <div className="font-body">
               <PostContent content={post.content} />
-
-              {post.tags?.length > 0 && (
-                <footer className="mt-12 pt-8 border-t border-light-200 dark:border-dark-200/50">
-                  <div className="flex flex-wrap gap-2">
-                    {post.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-3 py-1.5 text-xs rounded-xl bg-accent/10 text-accent border border-accent/20 font-medium"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                </footer>
-              )}
-            </article>
-          </AnimatedSection>
+            </div>
+          </article>
         </div>
-      </section>
-    </div>
+
+        {others.length > 0 ? (
+          <section
+            aria-label="Continue reading"
+            className="flex flex-col gap-6 border-t border-universe-outline-variant/60 pt-12"
+          >
+            <SectionHeading
+              size="headline"
+              eyebrow="Continue Reading"
+              title="More Field Notes"
+            />
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {others.map((other) => (
+                <Link
+                  key={other.slug}
+                  href={`/blog/${other.slug}`}
+                  className="group flex min-h-[44px] flex-col gap-2 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 transition-colors duration-state-change ease-state-change hover:border-universe-primary/60"
+                >
+                  {other.date ? (
+                    <span className="font-label text-label-sm text-universe-outline">
+                      {formatDate(other.date)}
+                    </span>
+                  ) : null}
+                  <span className="font-headline text-headline-md text-universe-on-surface transition-colors duration-state-change ease-state-change group-hover:text-universe-primary">
+                    {other.title}
+                  </span>
+                  {other.description ? (
+                    <span className="font-body text-body-md text-universe-on-surface-variant">
+                      {other.description}
+                    </span>
+                  ) : null}
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </CelestialBackground>
   );
 }
