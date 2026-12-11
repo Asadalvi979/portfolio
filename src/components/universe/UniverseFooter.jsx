@@ -14,11 +14,10 @@ import { getFooterLinks } from "./destinations";
  * Content truth: every contact detail and social link comes from the
  * `profile` / `socials` props, which the root layout reads from
  * src/data/profile.json + src/data/socials.json (Redis in production).
- * NOTHING here comes from the Stitch screens: the screens' email
- * contact@asadullahsadiq.me is unverified (the verified address on record
- * is asadullahsadiqalvi@gmail.com), and their GitHub/LinkedIn rows point
- * at generic homepages. Only the socials the owner actually lists are
- * rendered, with their real URLs.
+ * NOTHING here comes from the Stitch screens: the screens' contact email
+ * is unverified (the verified address on record is the owner's Gmail),
+ * and their GitHub/LinkedIn rows point at generic homepages. Only the
+ * socials the owner actually lists are rendered, with their real URLs.
  *
  * Journal appears in the destination links only when `hasJournal` is true
  * (see src/lib/journal.js).

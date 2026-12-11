@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { readData } from "@/lib/apiHelper";
 import ProjectDetailClient from "./ProjectDetailClient";
 
@@ -6,6 +7,7 @@ export default async function ProjectDetail({ params }) {
   const list = Array.isArray(projects) ? projects : [];
   const index = list.findIndex((p) => p.id === Number(params.id));
   const project = index >= 0 ? list[index] : null;
+  if (!project) notFound();
   // Related worlds: every OTHER real record, in record order. Each links
   // to its own /projects/[id] page — never a shared detail link.
   const related = project ? list.filter((p) => p.id !== project.id) : [];
