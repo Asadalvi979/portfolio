@@ -96,12 +96,12 @@ function NodeIcon({ nodeKey, className = "" }) {
   }
 }
 
-export default function UniverseMap({ hasJournal = false }) {
+export default function UniverseMap({ hasJournal = false, projectTitles = [] }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [selected, setSelected] = useState(null);
   const timerRef = useRef(null);
-  const destinations = getUniverseDestinations({ hasJournal });
+  const destinations = getUniverseDestinations({ hasJournal, projectTitles });
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 

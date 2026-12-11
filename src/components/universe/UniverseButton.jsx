@@ -32,7 +32,7 @@ const VARIANTS = {
 
 const SIZES = {
   md: "min-h-[44px] px-6 py-3",
-  sm: "min-h-[40px] px-4 py-2",
+  sm: "min-h-[44px] px-4 py-2",
   icon: "h-11 w-11 p-0",
 };
 

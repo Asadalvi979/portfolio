@@ -13,7 +13,7 @@ import {
   IllustrativePreview,
   EmptyState,
 } from "@/components/universe";
-import { MOTION, useReducedMotion } from "@/lib/universe-motion";
+import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 import { orbitLabel } from "@/lib/project-links";
 
 /**
@@ -116,14 +116,27 @@ export default function ProjectsClient({ projectsData, categories }) {
   return (
     <CelestialBackground variant="galaxy" className="bg-universe-surface-container-lowest">
       <div className="universe-container flex flex-col gap-10 py-12 md:py-16">
-        <SectionHeading
-          eyebrow="Destination 01 · Project Galaxy"
-          title="Worlds Built in Code"
-          description="Select a planet in orbit to inspect its application preview, or switch to the visual gallery to browse every project side by side."
-        />
+        {/*
+          Galaxy entrance — orbital sweep-in (Stage 7): the heading sweeps
+          in from the left over 600ms (orbital-drift token), the filters
+          rise after it, and each planet in the orbit list sweeps in
+          behind the previous one. The selected-world preview keeps its
+          existing orbital-drift transition. Reduced motion: all static.
+        */}
+        <Reveal variant="sweep">
+          <SectionHeading
+            eyebrow="Destination 01 · Project Galaxy"
+            title="Worlds Built in Code"
+            description="Select a planet in orbit to inspect its application preview, or switch to the visual gallery to browse every project side by side."
+          />
+        </Reveal>
 
         {/* Search & category filter (applies to all three views) */}
-        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Reveal
+          variant="rise"
+          delay={0.06}
+          className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center"
+        >
           <label className="relative w-full max-w-md flex-1">
             <span className="sr-only">Search projects</span>
             <input
@@ -153,7 +166,7 @@ export default function ProjectsClient({ projectsData, categories }) {
               </Chip>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         <div className="relative z-10">
           <Tabs tabs={MODES} activeId={mode} onChange={setMode} ariaLabel="Project views" />
@@ -187,11 +200,20 @@ export default function ProjectsClient({ projectsData, categories }) {
                     <span>Click a planet to inspect</span>
                   </p>
                   <ul className="flex flex-col gap-3" role="list">
-                    {visibleOrbits.map((project) => {
+                    {visibleOrbits.map((project, orbitIndex) => {
                       const index = filtered.findIndex((p) => p.id === project.id);
                       const isSelected = selected?.id === project.id;
                       return (
-                        <li key={project.id}>
+                        <motion.li
+                          key={project.id}
+                          initial={reducedMotion ? false : { opacity: 0, x: -16 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{
+                            duration: MOTION.orbitalDrift.duration,
+                            ease: MOTION.orbitalDrift.ease,
+                            delay: reducedMotion ? 0 : orbitIndex * MOTION.staggerStep,
+                          }}
+                        >
                           <button
                             type="button"
                             onClick={() => setSelectedId(project.id)}
@@ -220,7 +242,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                               </span>
                             </span>
                           </button>
-                        </li>
+                        </motion.li>
                       );
                     })}
                   </ul>

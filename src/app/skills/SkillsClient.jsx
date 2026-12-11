@@ -8,7 +8,7 @@ import {
   Chip,
   EmptyState,
 } from "@/components/universe";
-import { MOTION, useReducedMotion } from "@/lib/universe-motion";
+import { DESTINATION_VARIANTS, MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 import { starPosition } from "@/lib/skill-constellation";
 
 /**
@@ -93,11 +93,20 @@ export default function SkillsClient({ categories, relatedByCategory }) {
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
       <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
-        <SectionHeading
-          eyebrow="Destination 02 · Skill Constellation"
-          title="Connected Craft & Engineering"
-          description="Select a star cluster to illuminate the technologies and engineering tools Asadullah uses to build full-stack applications."
-        />
+        {/*
+          Constellation entrance — star-by-star ignition (Stage 7): the
+          chart lines draw in first, then each star ignites in turn
+          (scale 0.6 -> 1, 320ms, 80ms apart). The detail panel keeps
+          its orbital-drift fade on selection change. Reduced motion:
+          stars and lines render in their final state instantly.
+        */}
+        <Reveal variant="fade">
+          <SectionHeading
+            eyebrow="Destination 02 · Skill Constellation"
+            title="Connected Craft & Engineering"
+            description="Select a star cluster to illuminate the technologies and engineering tools Asadullah uses to build full-stack applications."
+          />
+        </Reveal>
 
         <section
           aria-label="Skill constellation chart"
@@ -132,7 +141,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                   const p1 = starPosition(a);
                   const p2 = starPosition(b);
                   return (
-                    <line
+                    <motion.line
                       key={i}
                       x1={(p1.x / 100) * 640}
                       y1={(p1.y / 100) * 300}
@@ -141,6 +150,13 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                       stroke={categories[a]?.color ?? "#9FCAFE"}
                       strokeOpacity={0.4}
                       strokeWidth="1.5"
+                      initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
+                      animate={{ pathLength: 1, opacity: 1 }}
+                      transition={{
+                        duration: MOTION.orbitalDrift.duration,
+                        ease: MOTION.orbitalDrift.ease,
+                        delay: reducedMotion ? 0 : 0.1 + i * 0.08,
+                      }}
                     />
                   );
                 })}
@@ -149,7 +165,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                 const spot = starPosition(index);
                 const isSelected = index === selectedIndex;
                 return (
-                  <button
+                  <motion.button
                     key={category.id}
                     ref={(el) => {
                       starRefs.current[index] = el;
@@ -158,8 +174,31 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                     onClick={() => setSelectedIndex(index)}
                     aria-pressed={isSelected}
                     aria-label={`${category.title} constellation, ${category.technologies.length} ${category.technologies.length === 1 ? "technology" : "technologies"}`}
-                    className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-transform duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:hover:scale-110"
-                    style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                    variants={{
+                      hidden: DESTINATION_VARIANTS.ignite.hidden,
+                      show: {
+                        ...DESTINATION_VARIANTS.ignite.show,
+                        transition: {
+                          ...DESTINATION_VARIANTS.ignite.show.transition,
+                          delay: reducedMotion ? 0 : 0.3 + index * 0.08,
+                        },
+                      },
+                    }}
+                    initial={reducedMotion ? false : "hidden"}
+                    animate="show"
+                    whileHover={
+                      reducedMotion
+                        ? undefined
+                        : {
+                            scale: 1.1,
+                            transition: {
+                              duration: MOTION.stateChange.duration,
+                              ease: MOTION.stateChange.ease,
+                            },
+                          }
+                    }
+                    className="absolute flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4"
+                    style={{ left: `${spot.x}%`, top: `${spot.y}%`, x: "-50%", y: "-50%" }}
                   >
                     {isSelected ? (
                       <span
@@ -170,15 +209,14 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                     ) : null}
                     <span
                       aria-hidden="true"
-                      className="block rounded-full transition-all duration-state-change ease-state-change"
+                      className="block h-[18px] w-[18px] rounded-full transition-transform duration-state-change ease-state-change"
                       style={{
-                        width: isSelected ? 18 : 14,
-                        height: isSelected ? 18 : 14,
+                        transform: isSelected ? "scale(1)" : "scale(0.78)",
                         backgroundColor: category.color,
                         opacity: isSelected ? 1 : 0.75,
                       }}
                     />
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -256,6 +294,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
         </section>
 
         {/* Plain accessible alternative — same data, no visualization. */}
+        <Reveal variant="rise" whileInView>
         <section aria-label="All technologies, plain list" className="flex flex-col gap-6">
           <h2 className="font-headline text-headline-md text-universe-on-surface">
             All Technologies
@@ -276,6 +315,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
             ))}
           </ul>
         </section>
+        </Reveal>
       </div>
     </CelestialBackground>
   );

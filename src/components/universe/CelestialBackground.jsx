@@ -48,7 +48,7 @@ export default function CelestialBackground({
     <div className={`relative overflow-hidden ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <Starfield density={starDensity} />
-        {preset.nebula ? <Nebula variant={preset.nebula} intensity={intensity} /> : null}
+        {preset.nebula ? <Nebula variant={preset.nebula} intensity={intensity} drift={variant === "origin" || variant === "galaxy"} /> : null}
         {showRings ? (
           <OrbitalRings
             className="absolute -right-40 -top-40 h-[720px] w-[720px] opacity-60"

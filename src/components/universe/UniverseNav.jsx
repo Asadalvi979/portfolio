@@ -143,7 +143,7 @@ export default function UniverseNav({ hasJournal = false }) {
                   key={link.key}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`border-b-2 pb-1 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
+                  className={`inline-flex min-h-[44px] items-center border-b-2 pb-1 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
                     active
                       ? "border-universe-primary text-universe-primary"
                       : "border-transparent text-universe-on-surface-variant hover:text-universe-on-surface"

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   CelestialBackground,
   EmptyState,
   SectionHeading,
 } from "@/components/universe";
 import { getPostImage } from "@/lib/post-image";
+import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 
 /**
  * The Journal — blog index (Stage 5).
@@ -40,6 +42,7 @@ function essayNumber(index) {
 }
 
 export default function BlogClient({ posts }) {
+  const reducedMotion = useReducedMotion();
   const published = Array.isArray(posts) ? posts : [];
   const featured = published[0] || null;
   const archive = published.slice(1);
@@ -51,11 +54,19 @@ export default function BlogClient({ posts }) {
       className="bg-universe-surface-container-lowest"
     >
       <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
-        <SectionHeading
-          eyebrow="Destination 06 · The Journal"
-          title="Field Notes from the Cosmos"
-          description="Editorial writing on software engineering, full-stack architecture, and lessons learned while building CampNect."
-        />
+        {/*
+          Journal entrance — essay-line reveal (Stage 7): the heading
+          sweeps in, then the featured essay's lines reveal in reading
+          order (meta, title, description, footer) and the archive index
+          lines follow one by one. Reduced motion: all static.
+        */}
+        <Reveal variant="sweep">
+          <SectionHeading
+            eyebrow="Destination 06 · The Journal"
+            title="Field Notes from the Cosmos"
+            description="Editorial writing on software engineering, full-stack architecture, and lessons learned while building CampNect."
+          />
+        </Reveal>
 
         {published.length === 0 ? (
           <EmptyState
@@ -67,7 +78,12 @@ export default function BlogClient({ posts }) {
         ) : (
           <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
             {/* Featured essay */}
-            <article className="flex flex-col gap-6 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8 lg:col-span-8">
+            <motion.article
+              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }}
+              className="flex flex-col gap-6 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8 lg:col-span-8"
+            >
               {featuredImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -111,12 +127,12 @@ export default function BlogClient({ posts }) {
                 </span>
                 <Link
                   href={`/blog/${featured.slug}`}
-                  className="font-body text-label-lg text-universe-primary underline-offset-2 hover:underline"
+                  className="inline-flex min-h-[44px] items-center font-body text-label-lg text-universe-primary underline-offset-2 hover:underline"
                 >
                   Read the essay →
                 </Link>
               </div>
-            </article>
+            </motion.article>
 
             {/* Archive index */}
             <aside className="flex flex-col gap-4 lg:col-span-4">
@@ -130,8 +146,17 @@ export default function BlogClient({ posts }) {
                   </p>
                 ) : (
                   archive.map((post, i) => (
-                    <Link
+                    <motion.div
                       key={post.slug}
+                      initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: MOTION.surfaceEnter.duration,
+                        ease: MOTION.surfaceEnter.ease,
+                        delay: reducedMotion ? 0 : 0.15 + i * MOTION.staggerStep,
+                      }}
+                    >
+                    <Link
                       href={`/blog/${post.slug}`}
                       className={`flex flex-col gap-1 rounded-lg border p-4 transition-colors duration-state-change ease-state-change ${
                         i === 0
@@ -157,6 +182,7 @@ export default function BlogClient({ posts }) {
                         </span>
                       ) : null}
                     </Link>
+                    </motion.div>
                   ))
                 )}
               </div>

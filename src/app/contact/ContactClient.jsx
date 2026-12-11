@@ -1,9 +1,12 @@
 "use client";
 
+"use client";
+
 import { FiGithub, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { CelestialBackground, SectionHeading } from "@/components/universe";
 import ContactForm from "@/components/ContactForm";
+import { Reveal } from "@/lib/universe-motion";
 
 /**
  * The Signal — contact (Stage 5).
@@ -93,29 +96,37 @@ export default function ContactClient({ profile, socials }) {
       className="bg-universe-surface-container-lowest"
     >
       <div className="universe-container py-12 md:py-16">
+        {/*
+          Signal entrance — channel-by-channel (Stage 7): the heading
+          sweeps in, the form rises after it, and each contact channel
+          lights up in turn, 80ms apart. Reduced motion: all static.
+        */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Heading — left column on desktop, first on mobile. */}
-          <div className="lg:col-span-5">
+          <Reveal variant="sweep" className="lg:col-span-5">
             <SectionHeading
               eyebrow="Destination 05 · The Signal"
               title="Send a Signal Across the Universe"
               description="Open to software engineering internships, full-stack collaborations, and thoughtful conversations about building on the web."
             />
-          </div>
+          </Reveal>
 
           {/* Form — right column on desktop, second on mobile. */}
-          <section
-            aria-label="Send a signal"
+          <Reveal
+            variant="rise"
+            delay={0.12}
             className="rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8 lg:col-span-7 lg:row-span-2"
           >
-            <ContactForm />
-          </section>
+            <section aria-label="Send a signal">
+              <ContactForm />
+            </section>
+          </Reveal>
 
           {/* Channels + socials — left column on desktop, last on mobile. */}
-          <div className="flex flex-col gap-6 lg:col-span-5">
+          <Reveal variant="rise" delay={0.18} className="flex flex-col gap-6 lg:col-span-5">
             {channels.length > 0 ? (
               <div className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6">
-                {channels.map((channel) => {
+                {channels.map((channel, channelIndex) => {
                   const Icon = channel.icon;
                   const body = (
                     <>
@@ -137,24 +148,32 @@ export default function ContactClient({ profile, socials }) {
                   );
 
                   return channel.href ? (
-                    <a
+                    <Reveal
                       key={channel.label}
-                      href={channel.href}
-                      target={
-                        channel.href.startsWith("http") ? "_blank" : undefined
-                      }
-                      rel="noopener noreferrer"
-                      className="flex min-h-[44px] items-center gap-4 rounded-lg transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+                      variant="rise"
+                      delay={channelIndex * 0.08}
                     >
-                      {body}
-                    </a>
+                      <a
+                        href={channel.href}
+                        target={
+                          channel.href.startsWith("http") ? "_blank" : undefined
+                        }
+                        rel="noopener noreferrer"
+                        className="flex min-h-[44px] items-center gap-4 rounded-lg transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+                      >
+                        {body}
+                      </a>
+                    </Reveal>
                   ) : (
-                    <div
+                    <Reveal
                       key={channel.label}
-                      className="flex min-h-[44px] items-center gap-4"
+                      variant="rise"
+                      delay={channelIndex * 0.08}
                     >
-                      {body}
-                    </div>
+                      <div className="flex min-h-[44px] items-center gap-4">
+                        {body}
+                      </div>
+                    </Reveal>
                   );
                 })}
               </div>
@@ -181,7 +200,7 @@ export default function ContactClient({ profile, socials }) {
                 })}
               </div>
             ) : null}
-          </div>
+          </Reveal>
         </div>
       </div>
     </CelestialBackground>

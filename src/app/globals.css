@@ -211,6 +211,23 @@
     -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
   }
 
+  /* Slow nebula drift — transform-only, ±16px over 48s, Origin/Galaxy only.
+     Deliberate ambient movement (not a state change); fully removed under
+     reduced motion. The blur on the blobs is static, never animated. */
+  .animate-nebula-drift {
+    animation: nebulaDrift 48s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes nebulaDrift {
+    from {
+      transform: translate3d(-16px, -8px, 0);
+    }
+    to {
+      transform: translate3d(16px, 10px, 0);
+    }
+  }
+
   .floating-icon {
     animation: floatIcon 8s ease-in-out infinite;
     will-change: transform;
@@ -273,6 +290,7 @@
   .motion-surface-enter,
   .motion-orbital-drift,
   .animate-twinkle,
+  .animate-nebula-drift,
   .animate-orbital-drift,
   .animate-surface-enter {
     animation: none !important;

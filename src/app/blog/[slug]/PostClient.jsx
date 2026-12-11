@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   CelestialBackground,
   Chip,
@@ -9,6 +10,7 @@ import {
 } from "@/components/universe";
 import PostContent from "@/components/PostContent";
 import { getPostImage } from "@/lib/post-image";
+import { MOTION, useReducedMotion } from "@/lib/universe-motion";
 
 /**
  * Journal article detail (Stage 5).
@@ -37,6 +39,8 @@ function formatDate(date) {
 }
 
 export default function PostClient({ post, related = [], children }) {
+  const reducedMotion = useReducedMotion();
+
   if (!post) {
     return (
       <CelestialBackground
@@ -66,22 +70,48 @@ export default function PostClient({ post, related = [], children }) {
       {children}
       <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-          <Link
-            href="/blog"
-            className="inline-flex min-h-[44px] w-fit items-center gap-2 font-body text-label-lg text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+          {/*
+            Journal article entrance — essay-line reveal (Stage 7): the
+            title, metadata, standfirst and body reveal in reading order,
+            each line rising 12px over 320ms. Reduced motion: all static.
+          */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }}
           >
-            ← Return to The Journal
-          </Link>
+            <Link
+              href="/blog"
+              className="inline-flex min-h-[44px] w-fit items-center gap-2 font-body text-label-lg text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+            >
+              ← Return to The Journal
+            </Link>
+          </motion.div>
 
           <article className="flex flex-col gap-6">
             <header className="flex flex-col gap-4">
-              <span className="font-label text-label-md text-universe-primary">
+              <motion.span
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease, delay: reducedMotion ? 0 : 0.06 }}
+                className="font-label text-label-md text-universe-primary"
+              >
                 The Journal
-              </span>
-              <h1 className="font-display text-display-md-mobile text-balance text-universe-on-surface md:text-display-md">
+              </motion.span>
+              <motion.h1
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease, delay: reducedMotion ? 0 : 0.12 }}
+                className="font-display text-display-md-mobile text-balance text-universe-on-surface md:text-display-md"
+              >
                 {post.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              </motion.h1>
+              <motion.div
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease, delay: reducedMotion ? 0 : 0.18 }}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2"
+              >
                 {post.date ? (
                   <span className="font-label text-label-md text-universe-on-surface-variant">
                     {formatDate(post.date)}
@@ -90,36 +120,54 @@ export default function PostClient({ post, related = [], children }) {
                 <span className="font-body text-body-sm text-universe-on-surface-variant">
                   By Asadullah Sadiq
                 </span>
-              </div>
+              </motion.div>
               {post.tags?.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease, delay: reducedMotion ? 0 : 0.24 }}
+                  className="flex flex-wrap gap-2"
+                >
                   {post.tags.map((tag) => (
                     <Chip key={tag} variant="tag">
                       {tag}
                     </Chip>
                   ))}
-                </div>
+                </motion.div>
               ) : null}
             </header>
 
             {image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <motion.img
                 src={image}
                 alt={post.title}
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease, delay: reducedMotion ? 0 : 0.18 }}
                 className="w-full rounded-xl border border-universe-outline-variant object-cover"
               />
             ) : null}
 
             {post.description ? (
-              <p className="border-l-2 border-universe-primary/50 pl-4 font-body text-body-lg text-universe-on-surface-variant text-pretty">
+              <motion.p
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease, delay: reducedMotion ? 0 : 0.24 }}
+                className="border-l-2 border-universe-primary/50 pl-4 font-body text-body-lg text-universe-on-surface-variant text-pretty"
+              >
                 {post.description}
-              </p>
+              </motion.p>
             ) : null}
 
-            <div className="font-body">
+            <motion.div
+              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease, delay: reducedMotion ? 0 : 0.3 }}
+              className="font-body"
+            >
               <PostContent content={post.content} />
-            </div>
+            </motion.div>
           </article>
         </div>
 
@@ -134,11 +182,21 @@ export default function PostClient({ post, related = [], children }) {
               title="More Field Notes"
             />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {others.map((other) => (
-                <Link
+              {others.map((other, i) => (
+                <motion.div
                   key={other.slug}
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{
+                    duration: MOTION.surfaceEnter.duration,
+                    ease: MOTION.surfaceEnter.ease,
+                    delay: reducedMotion ? 0 : i * MOTION.staggerStep,
+                  }}
+                >
+                <Link
                   href={`/blog/${other.slug}`}
-                  className="group flex min-h-[44px] flex-col gap-2 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 transition-colors duration-state-change ease-state-change hover:border-universe-primary/60"
+                  className="group flex h-full min-h-[44px] flex-col gap-2 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 transition-colors duration-state-change ease-state-change hover:border-universe-primary/60"
                 >
                   {other.date ? (
                     <span className="font-label text-label-sm text-universe-outline">
@@ -154,6 +212,7 @@ export default function PostClient({ post, related = [], children }) {
                     </span>
                   ) : null}
                 </Link>
+                </motion.div>
               ))}
             </div>
           </section>

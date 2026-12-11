@@ -1,5 +1,8 @@
 "use client";
 
+"use client";
+
+import { Reveal } from "@/lib/universe-motion";
 import {
   CelestialBackground,
   SectionHeading,
@@ -42,9 +45,17 @@ export default function AboutClient({ profile, educationData }) {
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
       <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
         {/* Portrait frame + story */}
+        {/*
+          Personal World entrance — portrait-frame reveal (Stage 7): the
+          portrait frame settles from scale 0.98 over 600ms, the monogram
+          fades in after it, and the story column rises beside it. The
+          verified-facts cards rise in as they scroll into view. Reduced
+          motion: everything static.
+        */}
         <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Monogram plate in the Stitch portrait frame. */}
           <div className="lg:col-span-5">
+            <Reveal variant="expand">
             <div className="relative overflow-hidden rounded-xl border border-universe-outline-variant bg-universe-surface-container-lowest p-3">
               <div
                 aria-hidden="true"
@@ -55,9 +66,11 @@ export default function AboutClient({ profile, educationData }) {
                 className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full border border-universe-secondary/20"
               />
               <div className="relative flex h-[320px] flex-col items-center justify-center gap-4 rounded-lg border border-universe-outline-variant/60 bg-universe-surface-container-low md:h-[460px]">
-                <span className="flex h-32 w-32 items-center justify-center rounded-full border border-universe-primary/40 bg-universe-surface-container-high font-display text-display-md text-universe-primary md:h-40 md:w-40">
-                  {initials}
-                </span>
+                <Reveal variant="fade" delay={0.2}>
+                  <span className="flex h-32 w-32 items-center justify-center rounded-full border border-universe-primary/40 bg-universe-surface-container-high font-display text-display-md text-universe-primary md:h-40 md:w-40">
+                    {initials}
+                  </span>
+                </Reveal>
                 <span className="font-title text-title-md text-universe-on-surface">{name}</span>
                 {location ? (
                   <span className="font-label text-label-md text-universe-on-surface-variant">
@@ -66,9 +79,10 @@ export default function AboutClient({ profile, educationData }) {
                 ) : null}
               </div>
             </div>
+            </Reveal>
           </div>
 
-          <div className="flex flex-col gap-4 lg:col-span-7">
+          <Reveal variant="rise" delay={0.12} className="flex flex-col gap-4 lg:col-span-7">
             <SectionHeading
               eyebrow="Destination 04 · Personal World"
               title="Building Meaningful Digital Experiences"
@@ -97,13 +111,14 @@ export default function AboutClient({ profile, educationData }) {
                 </UniverseButton>
               ) : null}
             </div>
-          </div>
+          </Reveal>
         </section>
 
         {/* Verified facts — stored records only. */}
         <section aria-label="Verified facts" className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {education.length > 0 ? (
-            <article className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6">
+            <Reveal variant="rise" whileInView>
+            <article className="flex h-full flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6">
               <span className="font-label text-label-md text-universe-primary">Education</span>
               <ul className="flex flex-col gap-4">
                 {education.map((record, index) => (
@@ -127,14 +142,16 @@ export default function AboutClient({ profile, educationData }) {
               </ul>
               <a
                 href="/experience"
-                className="font-body text-label-lg text-universe-primary underline-offset-2 hover:underline"
+                className="inline-flex min-h-[44px] w-fit items-center font-body text-label-lg text-universe-primary underline-offset-2 hover:underline"
               >
                 See the full journey →
               </a>
             </article>
+            </Reveal>
           ) : null}
 
-          <article className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6">
+          <Reveal variant="rise" whileInView delay={0.06}>
+          <article className="flex h-full flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6">
             <span className="font-label text-label-md text-universe-secondary">Contact</span>
             <h2 className="font-headline text-headline-md text-universe-on-surface">
               {title || name}
@@ -154,11 +171,12 @@ export default function AboutClient({ profile, educationData }) {
             ) : null}
             <a
               href="/contact"
-              className="font-body text-label-lg text-universe-primary underline-offset-2 hover:underline"
+              className="inline-flex min-h-[44px] w-fit items-center font-body text-label-lg text-universe-primary underline-offset-2 hover:underline"
             >
               Send a signal →
             </a>
           </article>
+          </Reveal>
         </section>
       </div>
     </CelestialBackground>

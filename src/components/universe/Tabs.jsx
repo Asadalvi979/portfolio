@@ -55,7 +55,7 @@ export default function Tabs({ tabs, activeId, onChange, ariaLabel = "Sections" 
       ref={listRef}
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex items-center gap-1 rounded-full border border-universe-outline-variant bg-universe-surface-container-low p-1"
+      className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-universe-outline-variant bg-universe-surface-container-low p-1 sm:rounded-full"
     >
       {tabs.map((tab, index) => {
         const active = tab.id === activeId;
@@ -70,7 +70,7 @@ export default function Tabs({ tabs, activeId, onChange, ariaLabel = "Sections" 
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
               active
                 ? "bg-universe-primary text-universe-on-primary"
                 : "text-universe-on-surface-variant hover:text-universe-on-surface"

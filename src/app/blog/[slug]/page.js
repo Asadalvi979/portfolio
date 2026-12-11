@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { readData } from "@/lib/apiHelper";
 import { getPostImage } from "@/lib/post-image";
 import PostClient from "./PostClient";
@@ -42,6 +43,13 @@ export default async function PostPage({ params }) {
   const posts = await readData("posts.json");
   const list = Array.isArray(posts) ? posts : [];
   const post = list.find((p) => p.slug === params.slug);
+
+  // Stage 7 (Stage 6 remaining risk): an unpublished post must NOT render
+  // by direct URL — same `published` predicate the index uses. A draft or
+  // unpublished slug now returns the site 404 instead of the article.
+  if (!post || !post.published) {
+    notFound();
+  }
 
   // Related articles: other real published posts, shared tags first, then
   // newest. Omitted entirely when there are none.

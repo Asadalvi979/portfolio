@@ -1,7 +1,8 @@
 /**
  * Chip — mono label-md pill, full radius, from the screens.
  *
- * Variants (all `px-3 py-1 rounded-full font-label text-label-md`):
+ * Variants (static chips: `px-3 py-1`; interactive button chips:
+ * `min-h-[44px] px-4 py-2` — 44px touch target, Stage 7):
  * - tag:    static tech tag — bg-surface-container-high, text-tertiary,
  *           border-outline-variant (Galaxy preview chips).
  * - filter: toggleable — selected: text-primary + border-primary/40 on
@@ -13,7 +14,7 @@
  * Icon chips render an optional leading node (e.g. a small dot or symbol).
  */
 const BASE =
-  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-label text-label-md " +
+  "inline-flex items-center gap-1.5 rounded-full border font-label text-label-md " +
   "transition-colors duration-state-change ease-state-change";
 
 const STYLES = {
@@ -60,7 +61,7 @@ export default function Chip({
             onRemove?.();
           }}
           aria-label={`Remove ${typeof children === "string" ? children : "chip"}`}
-          className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-universe-on-surface-variant hover:text-universe-primary"
+          className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-universe-on-surface-variant hover:text-universe-primary"
         >
           <span aria-hidden="true" className="text-[13px] leading-none">×</span>
         </button>
@@ -74,7 +75,9 @@ export default function Chip({
         type="button"
         onClick={onClick}
         aria-pressed={isFilter ? selected : undefined}
-        className={classes}
+        // Interactive chips are touch targets: 44px minimum height
+        // (Stage 7). Static tag chips keep their compact pill size.
+        className={`${classes} min-h-[44px] px-4 py-2`}
         {...rest}
       >
         {inner}
@@ -83,7 +86,7 @@ export default function Chip({
   }
 
   return (
-    <span className={classes} {...rest}>
+    <span className={`${classes} px-3 py-1`} {...rest}>
       {inner}
     </span>
   );

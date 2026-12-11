@@ -8,7 +8,7 @@ import {
   Chip,
   EmptyState,
 } from "@/components/universe";
-import { MOTION, useReducedMotion } from "@/lib/universe-motion";
+import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 
 /**
  * The Journey — orbital timeline (Stage 4).
@@ -111,8 +111,24 @@ export default function ExperienceClient({ experienceData, educationData, certif
   const itemMotion = reducedMotion
     ? {}
     : {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
+        initial: { opacity: 0, y: 12 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, margin: "-80px" },
+        transition: {
+          duration: MOTION.surfaceEnter.duration,
+          ease: MOTION.surfaceEnter.ease,
+        },
+      };
+
+  // Orbit-trail draw (Stage 7): the timeline spine draws downward from
+  // the top over 600ms (orbital-drift token, scaleY is transform-only)
+  // while each milestone rises in behind it, 60ms apart.
+  const spineMotion = reducedMotion
+    ? {}
+    : {
+        initial: { scaleY: 0 },
+        whileInView: { scaleY: 1 },
+        viewport: { once: true, margin: "-80px" },
         transition: {
           duration: MOTION.orbitalDrift.duration,
           ease: MOTION.orbitalDrift.ease,
@@ -122,6 +138,7 @@ export default function ExperienceClient({ experienceData, educationData, certif
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
       <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
+        <Reveal variant="sweep">
         <section className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading
             eyebrow="Destination 03 · The Journey"
@@ -143,6 +160,7 @@ export default function ExperienceClient({ experienceData, educationData, certif
             </div>
           ) : null}
         </section>
+        </Reveal>
 
         {isEmpty ? (
           <EmptyState
@@ -151,13 +169,22 @@ export default function ExperienceClient({ experienceData, educationData, certif
           />
         ) : (
           <section aria-label="Orbital timeline" className="relative flex flex-col gap-6 pl-10">
-            <div className="absolute bottom-2 left-3.5 top-2 w-px bg-universe-outline-variant" aria-hidden="true" />
+            <motion.div
+              {...spineMotion}
+              style={{ transformOrigin: "top" }}
+              className="absolute bottom-2 left-3.5 top-2 w-px bg-universe-outline-variant"
+              aria-hidden="true"
+            />
             {visibleMilestones.map((item, index) => {
               const style = KIND_STYLE[item.kind];
               return (
                 <motion.article
                   key={`${item.kind}-${index}`}
                   {...itemMotion}
+                  transition={{
+                    ...itemMotion.transition,
+                    delay: reducedMotion ? 0 : Math.min(index, 5) * MOTION.staggerStep,
+                  }}
                   className="relative flex flex-col gap-2 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6"
                 >
                   <span
@@ -183,6 +210,10 @@ export default function ExperienceClient({ experienceData, educationData, certif
             {showCertifications ? (
               <motion.article
                 {...itemMotion}
+                transition={{
+                  ...itemMotion.transition,
+                  delay: reducedMotion ? 0 : Math.min(visibleMilestones.length, 5) * MOTION.staggerStep,
+                }}
                 className="relative flex flex-col gap-4 rounded-xl border border-dashed border-universe-outline-variant bg-universe-surface-container-lowest p-6"
               >
                 <span

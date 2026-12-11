@@ -103,7 +103,7 @@ export default function UniverseFooter({ profile, socials, hasJournal = false })
             <Link
               key={link.key}
               href={link.href}
-              className="w-fit font-body text-body-md text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+              className="inline-flex min-h-[44px] w-fit items-center font-body text-body-md text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
             >
               {link.label}
             </Link>
@@ -118,7 +118,7 @@ export default function UniverseFooter({ profile, socials, hasJournal = false })
           </p>
           <Link
             href="/"
-            className="font-label text-label-md text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
+            className="inline-flex min-h-[44px] items-center font-label text-label-md text-universe-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-universe-primary"
           >
             ↑ Back to Origin
           </Link>

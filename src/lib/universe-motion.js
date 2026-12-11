@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useReducedMotion as useFramerReducedMotion } from "framer-motion";
+import { motion, useReducedMotion as useFramerReducedMotion } from "framer-motion";
 
 /**
  * Digital Universe motion tokens + helpers.
@@ -97,4 +97,128 @@ export function getStaggerStyle(index) {
  */
 export function revealDelay(index) {
   return index * MOTION.staggerStep;
+}
+
+/* ------------------------------------------------------------------ */
+/* Stage 7 — per-destination entrance choreography.                    */
+/*                                                                     */
+/* Each destination gets ONE distinct entrance language, all inside    */
+/* the motion tokens (state 150ms / surface-enter 320ms / orbital     */
+/* drift 600ms) and all transform/opacity only. Every variant is used  */
+/* through <Reveal> below, which renders the static state instantly    */
+/* when reduced motion is preferred — content never depends on an      */
+/* animation having run.                                               */
+/*                                                                     */
+/*   Origin (settle)      slow celestial settle: fade + 16px rise +   */
+/*                        a whisper of scale, 600ms orbital drift.     */
+/*   Galaxy (sweep)       orbital sweep-in: fade + 16px slide from    */
+/*                        the left, 600ms orbital drift.               */
+/*   Project World        cover expand (scale 0.98 -> 1, 600ms) +     */
+/*   (expand / rise)      facts stagger (12px rise, 320ms, 60ms step) */
+/*   Constellation        star-by-star ignition: scale 0.6 -> 1 +     */
+/*   (ignite)             fade, 320ms, staggered 80ms per star.       */
+/*   Journey (trail)      orbit-trail draw: the spine scales in from  */
+/*                        the top (600ms) while milestones rise in.    */
+/*   Personal World       portrait-frame reveal: frame settles from   */
+/*   (portrait)           scale 0.98, 600ms, monogram fades after.     */
+/*   Signal (channel)     channel-by-channel: each channel rises in   */
+/*                        turn, 320ms, 80ms step.                      */
+/*   Journal (essay)      essay-line reveal: title, meta and body     */
+/*                        lines rise in reading order, 320ms.          */
+/* ------------------------------------------------------------------ */
+
+export const DESTINATION_VARIANTS = {
+  settle: {
+    hidden: { opacity: 0, y: 16, scale: 0.995 },
+    show: {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      transition: { duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease },
+    },
+  },
+  sweep: {
+    hidden: { opacity: 0, x: -16 },
+    show: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease },
+    },
+  },
+  expand: {
+    hidden: { opacity: 0, scale: 0.98 },
+    show: {
+      opacity: 1,
+      scale: 1,
+      transition: { duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease },
+    },
+  },
+  rise: {
+    hidden: { opacity: 0, y: 12 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease },
+    },
+  },
+  ignite: {
+    hidden: { opacity: 0, scale: 0.6 },
+    show: {
+      opacity: 1,
+      scale: 1,
+      transition: { duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease },
+    },
+  },
+  fade: {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease },
+    },
+  },
+};
+
+/**
+ * Reveal — the one entrance wrapper for destination choreography.
+ *
+ * Renders a motion.div with the named destination variant. When reduced
+ * motion is preferred, `initial={false}` so the content renders in its
+ * final static state with no movement at all. `delay` staggers siblings
+ * (seconds, in 60ms steps via revealDelay). With `whileInView` the
+ * reveal waits until the block scrolls into view (once); otherwise it
+ * plays on mount. Only transform/opacity are ever animated.
+ */
+export function Reveal({
+  variant = "rise",
+  delay = 0,
+  whileInView = false,
+  className = "",
+  children,
+}) {
+  const reduced = useReducedMotion();
+  const base = DESTINATION_VARIANTS[variant] ?? DESTINATION_VARIANTS.rise;
+  const variants = {
+    hidden: base.hidden,
+    show: {
+      ...base.show,
+      transition: { ...base.show.transition, delay: reduced ? 0 : delay },
+    },
+  };
+  const shared = {
+    className,
+    variants,
+    initial: reduced ? false : "hidden",
+  };
+  if (whileInView) {
+    return (
+      <motion.div {...shared} animate={undefined} whileInView="show" viewport={{ once: true, margin: "-80px" }}>
+        {children}
+      </motion.div>
+    );
+  }
+  return (
+    <motion.div {...shared} animate="show">
+      {children}
+    </motion.div>
+  );
 }

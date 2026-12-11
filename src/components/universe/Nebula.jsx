@@ -8,6 +8,9 @@
  * @param {object} props
  * @param {"mixed" | "champagne" | "blue" | "silver"} [props.variant="mixed"]
  * @param {"subtle" | "default" | "strong"} [props.intensity="default"]
+ * @param {boolean} [props.drift=false] — slow ±16px ambient drift (transform
+ *   only, 48s; Origin/Galaxy skies only). Disabled under reduced motion
+ *   by globals.css. Never enabled on dense-text pages.
  * @param {string} [props.className]
  */
 const BLOBS = {
@@ -32,12 +35,12 @@ const BLOBS = {
 
 const INTENSITY = { subtle: 0.6, default: 1, strong: 1.5 };
 
-export default function Nebula({ variant = "mixed", intensity = "default", className = "" }) {
+export default function Nebula({ variant = "mixed", intensity = "default", drift = false, className = "" }) {
   const blobs = BLOBS[variant] ?? BLOBS.mixed;
   const factor = INTENSITY[intensity] ?? 1;
 
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${drift ? "animate-nebula-drift" : ""} ${className}`}>
       {blobs.map((blob, i) => (
         <div
           key={i}

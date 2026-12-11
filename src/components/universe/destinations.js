@@ -21,8 +21,10 @@
  * - The Stitch screens label the first destination "Primary Galaxy" and
  *   caption it "CampNect, FoodLynk & more" — that caption is only true
  *   because projects.json currently holds exactly CampNect + FoodLynk.
- *   It is built from the live project titles below by callers that need
- *   it; this module keeps the static screen caption as a fallback.
+ *   It is built from the live project titles by callers that pass
+ *   `projectTitles` to getUniverseDestinations (Stage 7); with no live
+ *   titles the caption falls back to the generic "Full-stack web
+ *   applications" so it never names projects that do not exist.
  * - The screens' Journey caption "Riphah & Industry Internships" is kept
  *   verbatim. No dates, employer names or counts are invented (Phase 01
  *   F-08: the internship has no dates on record).
@@ -56,14 +58,28 @@ export const DESTINATION_ACCENTS = {
 };
 
 /** All map destinations, in screen order. Journal appended last when live. */
-export function getUniverseDestinations({ hasJournal = false } = {}) {
+/**
+ * Build the Project Galaxy caption from live project titles:
+ * "A & B" for two, "A, B & more" above two, generic fallback at zero.
+ */
+function projectCaption(titles) {
+  const names = (Array.isArray(titles) ? titles : []).filter(
+    (t) => typeof t === "string" && t.trim()
+  );
+  if (names.length === 0) return "Full-stack web applications";
+  if (names.length <= 2) return names.join(" & ");
+  return `${names.slice(0, 2).join(", ")} & more`;
+}
+
+/** All map destinations, in screen order. Journal appended last when live. */
+export function getUniverseDestinations({ hasJournal = false, projectTitles = [] } = {}) {
   const destinations = [
     {
       key: "projects",
       index: "01",
       eyebrow: "Primary Galaxy",
       title: "Projects",
-      caption: "CampNect, FoodLynk & more",
+      caption: projectCaption(projectTitles),
       href: "/projects",
       accent: "primary",
       featured: true,

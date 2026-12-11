@@ -11,10 +11,9 @@ import {
 import UniverseMap from "@/components/universe/UniverseMap";
 import { getNavLinks } from "@/components/universe/destinations";
 import {
+  DESTINATION_VARIANTS,
   MOTION,
   revealDelay,
-  staggerContainer,
-  revealItem,
   useReducedMotion,
 } from "@/lib/universe-motion";
 
@@ -77,29 +76,44 @@ export default function HomeClient({ projectsData, profile, hasJournal }) {
     >
       <div className="universe-container flex flex-col gap-12 py-12 md:gap-16 md:py-16">
         {/* Central identity core */}
+        {/*
+          Origin entrance — slow celestial settle (Stage 7): the identity
+          core fades in from 16px below with a whisper of scale over
+          600ms (orbital-drift token), its lines settling one after
+          another in 60ms steps. Reduced motion renders it instantly.
+        */}
         <motion.section
           aria-labelledby="origin-title"
           className="relative z-10 mx-auto flex max-w-xl flex-col items-center gap-4 rounded-xl border border-universe-outline-variant/60 bg-universe-surface-container-lowest/85 px-6 py-8 text-center md:px-8"
-          variants={staggerContainer}
+          variants={{
+            hidden: DESTINATION_VARIANTS.settle.hidden,
+            show: {
+              ...DESTINATION_VARIANTS.settle.show,
+              transition: {
+                ...DESTINATION_VARIANTS.settle.show.transition,
+                staggerChildren: MOTION.staggerStep,
+              },
+            },
+          }}
           initial={reducedMotion ? false : "hidden"}
           animate="show"
         >
           <motion.span
-            variants={revealItem}
+            variants={DESTINATION_VARIANTS.settle}
             className="font-label text-label-md uppercase tracking-widest text-universe-secondary"
           >
             <span className="hidden sm:inline">Origin · Sahiwal, Pakistan</span>
             <span className="sm:hidden">Origin · Sahiwal</span>
           </motion.span>
           <motion.h1
-            variants={revealItem}
+            variants={DESTINATION_VARIANTS.settle}
             id="origin-title"
             className="font-display text-display-lg-mobile text-universe-on-surface text-balance md:text-display-lg"
           >
             {profile?.name ?? "Asadullah Sadiq"}
           </motion.h1>
           <motion.p
-            variants={revealItem}
+            variants={DESTINATION_VARIANTS.settle}
             className="max-w-md font-body text-body-md text-universe-on-surface-variant text-pretty md:text-body-lg"
           >
             Full Stack Developer &amp; Software Engineering student at Riphah
@@ -107,7 +121,7 @@ export default function HomeClient({ projectsData, profile, hasJournal }) {
             across web and mobile.
           </motion.p>
           <motion.div
-            variants={revealItem}
+            variants={DESTINATION_VARIANTS.settle}
             className="flex flex-col items-center gap-3 pt-2 sm:flex-row"
           >
             <UniverseButton href="/projects">
@@ -120,8 +134,13 @@ export default function HomeClient({ projectsData, profile, hasJournal }) {
           </motion.div>
         </motion.section>
 
-        {/* Interactive destination selector */}
-        <UniverseMap hasJournal={hasJournal} />
+        {/* Interactive destination selector — the map caption for the
+            Project Galaxy is built from the live project titles so it
+            never names projects that do not exist (Stage 7). */}
+        <UniverseMap
+          hasJournal={hasJournal}
+          projectTitles={projects.map((p) => p.title)}
+        />
 
         {/* Conventional navigation alternative — plain links, no motion. */}
         <nav

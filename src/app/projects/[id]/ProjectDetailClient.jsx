@@ -11,7 +11,7 @@ import {
   ProjectLinkButtons,
 } from "@/components/universe";
 import { getSafeLiveUrl, getSafeSourceUrl } from "@/lib/project-links";
-import { MOTION, useReducedMotion } from "@/lib/universe-motion";
+import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 
 /**
  * ProjectDetailClient — Project World template (Stage 3).
@@ -71,10 +71,21 @@ function normaliseShot(entry) {
 }
 
 function FeatureCard({ feature, index }) {
+  const reducedMotion = useReducedMotion();
   const title = typeof feature === "object" ? feature.title : null;
   const body = typeof feature === "object" ? feature.description : feature;
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6">
+    <motion.div
+      initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{
+        duration: MOTION.surfaceEnter.duration,
+        ease: MOTION.surfaceEnter.ease,
+        delay: reducedMotion ? 0 : index * MOTION.staggerStep,
+      }}
+      className="flex flex-col gap-2 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6"
+    >
       <span className="font-label text-label-md text-universe-primary">
         {String(index + 1).padStart(2, "0")}
       </span>
@@ -84,7 +95,7 @@ function FeatureCard({ feature, index }) {
       {body ? (
         <p className="font-body text-body-md text-universe-on-surface-variant text-pretty">{body}</p>
       ) : null}
-    </div>
+    </motion.div>
   );
 }
 
@@ -137,8 +148,19 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
           </Link>
         </motion.div>
 
-        {/* Hero */}
-        <header className="relative z-10 flex flex-col gap-6">
+        {/*
+          Project World entrance (Stage 7) — cover expand + facts stagger:
+          the hero rises in, the cinematic cover expands from scale 0.98
+          over 600ms, and each fact block (Problem/Solution, capabilities,
+          stack, role, gallery, related worlds) rises in as it scrolls
+          into view. Reduced motion: everything static.
+        */}
+        <motion.header
+          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }}
+          className="relative z-10 flex flex-col gap-6"
+        >
           <div className="flex items-start gap-5">
             <PlanetEmblem project={project} size="lg" selected />
             <div className="min-w-0 pt-1">
@@ -154,10 +176,11 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
             {project.description}
           </p>
           <ProjectLinkButtons project={project} />
-        </header>
+        </motion.header>
 
         {/* Cinematic cover */}
-        <section aria-label="Project cover" className="relative z-10">
+        <Reveal variant="expand" delay={0.12} className="relative z-10">
+          <section aria-label="Project cover">
           {coverImage ? (
             <figure>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -173,11 +196,13 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
           ) : (
             <IllustrativePreview project={project} variant="desktop" caption="Application Cover" />
           )}
-        </section>
+          </section>
+        </Reveal>
 
         {/* Problem / Solution — optional, render only when the data exists */}
         {project.problem || project.solution ? (
-          <section className="relative z-10 grid gap-6 md:grid-cols-2" aria-label="Problem and solution">
+          <Reveal variant="rise" whileInView className="relative z-10">
+          <section className="grid gap-6 md:grid-cols-2" aria-label="Problem and solution">
             {project.problem ? (
               <article className="flex flex-col gap-3 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8">
                 <span className="font-label text-label-md text-universe-primary">The Problem</span>
@@ -197,11 +222,13 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
               </article>
             ) : null}
           </section>
+          </Reveal>
         ) : null}
 
         {/* Core Capabilities — optional */}
         {features.length > 0 ? (
-          <section aria-labelledby="features-title" className="relative z-10">
+          <Reveal variant="rise" whileInView className="relative z-10">
+          <section aria-labelledby="features-title">
             <span className="font-label text-label-md text-universe-primary">Core Capabilities</span>
             <h2 id="features-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
               Key Features
@@ -212,11 +239,13 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
               ))}
             </div>
           </section>
+          </Reveal>
         ) : null}
 
         {/* Technology Stack */}
         {Array.isArray(project.technologies) && project.technologies.length > 0 ? (
-          <section aria-labelledby="stack-title" className="relative z-10">
+          <Reveal variant="rise" whileInView className="relative z-10">
+          <section aria-labelledby="stack-title">
             <span className="font-label text-label-md text-universe-primary">Architecture</span>
             <h2 id="stack-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
               Technology Stack
@@ -227,21 +256,25 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
               ))}
             </div>
           </section>
+          </Reveal>
         ) : null}
 
         {/* Role & Context — optional */}
         {project.role || project.context ? (
-          <section aria-labelledby="role-title" className="relative z-10 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8">
+          <Reveal variant="rise" whileInView className="relative z-10">
+          <section aria-labelledby="role-title" className="rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8">
             <span className="font-label text-label-md text-universe-primary">Role &amp; Context</span>
             <h2 id="role-title" className="sr-only">Role and context</h2>
             <p className="mt-2 font-body text-body-lg text-universe-on-surface text-pretty">
               {[project.role, project.context].filter(Boolean).join(" · ")}
             </p>
           </section>
+          </Reveal>
         ) : null}
 
         {/* Interface Gallery — honest empty state when no images exist */}
-        <section aria-labelledby="gallery-title" className="relative z-10">
+        <Reveal variant="rise" whileInView className="relative z-10">
+        <section aria-labelledby="gallery-title">
           <span className="font-label text-label-md text-universe-primary">Interface Gallery</span>
           <h2 id="gallery-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
             Desktop &amp; Mobile Previews
@@ -300,10 +333,12 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
             </div>
           )}
         </section>
+        </Reveal>
 
         {/* Mini Projects (sub-projects) — kept from the previous detail page */}
         {hasSubProjects ? (
-          <section aria-labelledby="subprojects-title" className="relative z-10">
+          <Reveal variant="rise" whileInView className="relative z-10">
+          <section aria-labelledby="subprojects-title">
             <h2 id="subprojects-title" className="font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
               Mini Projects
             </h2>
@@ -332,10 +367,10 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
                     {subLive || subSource ? (
                       <div className="mt-auto flex flex-wrap gap-4 border-t border-universe-outline-variant/60 pt-4">
                         {subSource ? (
-                          <a href={subSource} target="_blank" rel="noopener noreferrer" className="font-body text-body-md text-universe-on-surface-variant hover:text-universe-primary">Code ↗</a>
+                          <a href={subSource} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center font-body text-body-md text-universe-on-surface-variant hover:text-universe-primary">Code ↗</a>
                         ) : null}
                         {subLive ? (
-                          <a href={subLive} target="_blank" rel="noopener noreferrer" className="font-body text-body-md text-universe-primary hover:text-universe-on-surface">Live ↗</a>
+                          <a href={subLive} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center font-body text-body-md text-universe-primary hover:text-universe-on-surface">Live ↗</a>
                         ) : null}
                       </div>
                     ) : null}
@@ -344,11 +379,13 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
               })}
             </div>
           </section>
+          </Reveal>
         ) : null}
 
         {/* Continue Exploring the Galaxy — other real records only */}
         {others.length > 0 ? (
-          <section aria-labelledby="related-title" className="relative z-10">
+          <Reveal variant="rise" whileInView className="relative z-10">
+          <section aria-labelledby="related-title">
             <span className="font-label text-label-md text-universe-primary">Continue Exploring the Galaxy</span>
             <h2 id="related-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
               Other Worlds
@@ -375,6 +412,7 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
               ))}
             </div>
           </section>
+          </Reveal>
         ) : null}
 
         {/* Return */}
