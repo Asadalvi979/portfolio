@@ -15,7 +15,53 @@ export default function ProjectsPage() {
     technologies: "",
     github: "",
     live: "",
+    // Optional case-study fields (Stage 6): rendered on the Project World
+    // page only when filled. Empty values are stored as null/[] by the API.
+    problem: "",
+    problemTitle: "",
+    solution: "",
+    solutionTitle: "",
+    role: "",
+    context: "",
+    image: "",
+    features: [],
+    screenshots: [],
   });
+
+  // Editor rows for the list editors below. A feature row with an empty
+  // title is saved as a plain string; with a title, as { title, description }.
+  const EMPTY_FEATURE = { title: "", description: "" };
+  const EMPTY_SHOT = { src: "", device: "desktop", alt: "", caption: "" };
+
+  function featuresToRows(features) {
+    if (!Array.isArray(features)) return [];
+    return features
+      .map((f) => {
+        if (typeof f === "string") return { title: "", description: f };
+        if (f && typeof f === "object")
+          return { title: f.title || "", description: f.description || "" };
+        return null;
+      })
+      .filter(Boolean);
+  }
+
+  function screenshotsToRows(screenshots) {
+    if (!Array.isArray(screenshots)) return [];
+    return screenshots
+      .map((s) => {
+        if (typeof s === "string")
+          return { src: s, device: "desktop", alt: "", caption: "" };
+        if (s && typeof s === "object")
+          return {
+            src: s.src || "",
+            device: s.device === "mobile" ? "mobile" : "desktop",
+            alt: s.alt || "",
+            caption: s.caption || "",
+          };
+        return null;
+      })
+      .filter(Boolean);
+  }
 
   useEffect(() => {
     fetchProjects();
@@ -30,7 +76,11 @@ export default function ProjectsPage() {
   }
 
   function resetForm() {
-    setForm({ title: "", category: "fullstack", description: "", technologies: "", github: "", live: "" });
+    setForm({
+      title: "", category: "fullstack", description: "", technologies: "", github: "", live: "",
+      problem: "", problemTitle: "", solution: "", solutionTitle: "",
+      role: "", context: "", image: "", features: [], screenshots: [],
+    });
     setEditIdx(null);
     setShowForm(false);
   }
@@ -43,6 +93,15 @@ export default function ProjectsPage() {
       technologies: project.technologies.join(", "),
       github: project.github || "",
       live: project.live || "",
+      problem: project.problem || "",
+      problemTitle: project.problemTitle || "",
+      solution: project.solution || "",
+      solutionTitle: project.solutionTitle || "",
+      role: project.role || "",
+      context: project.context || "",
+      image: project.image || "",
+      features: featuresToRows(project.features),
+      screenshots: screenshotsToRows(project.screenshots),
     });
     setEditIdx(project.id);
     setShowForm(true);
@@ -50,11 +109,27 @@ export default function ProjectsPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    const features = form.features
+      .map((f) => {
+        const title = (f.title || "").trim();
+        const description = (f.description || "").trim();
+        if (title === "" && description === "") return null;
+        return title === "" ? description : { title, description };
+      })
+      .filter(Boolean);
+    const screenshots = form.screenshots
+      .map((s) => ({
+        src: (s.src || "").trim(),
+        device: s.device === "mobile" ? "mobile" : "desktop",
+        alt: (s.alt || "").trim(),
+        caption: (s.caption || "").trim(),
+      }))
+      .filter((s) => s.src !== "");
     const body = {
       ...form,
       technologies: form.technologies.split(",").map((t) => t.trim()).filter(Boolean),
-      image: null,
-      screenshots: [],
+      features,
+      screenshots,
     };
 
     if (!editIdx) {
@@ -165,6 +240,150 @@ export default function ProjectsPage() {
                   className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
                   placeholder="https://..."
                 />
+              </div>
+            </div>
+            {/* Case study (optional) — shown on the Project World page only when filled. */}
+            <div className="border-t border-dark-200 pt-4 space-y-4">
+              <h3 className="text-sm font-bold font-heading text-white">Case Study <span className="text-muted font-normal">(optional)</span></h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="proj-problem-title" className="block text-sm text-muted mb-1">Problem title</label>
+                  <input
+                    id="proj-problem-title"
+                    value={form.problemTitle}
+                    onChange={(e) => setForm({ ...form, problemTitle: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                    placeholder="e.g. Students could not find mentors"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proj-solution-title" className="block text-sm text-muted mb-1">Solution title</label>
+                  <input
+                    id="proj-solution-title"
+                    value={form.solutionTitle}
+                    onChange={(e) => setForm({ ...form, solutionTitle: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                    placeholder="e.g. One place for mentorship"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="proj-problem" className="block text-sm text-muted mb-1">Problem</label>
+                <textarea
+                  id="proj-problem"
+                  rows={3}
+                  value={form.problem}
+                  onChange={(e) => setForm({ ...form, problem: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm resize-none"
+                  placeholder="What problem did this project solve?"
+                />
+              </div>
+              <div>
+                <label htmlFor="proj-solution" className="block text-sm text-muted mb-1">Solution</label>
+                <textarea
+                  id="proj-solution"
+                  rows={3}
+                  value={form.solution}
+                  onChange={(e) => setForm({ ...form, solution: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm resize-none"
+                  placeholder="How does the project solve it?"
+                />
+              </div>
+              <div>
+                <span className="block text-sm text-muted mb-1">Key features</span>
+                {form.features.map((f, i) => (
+                  <div key={i} className="flex gap-2 mb-2">
+                    <input
+                      value={f.title}
+                      onChange={(e) => setForm({ ...form, features: form.features.map((row, j) => j === i ? { ...row, title: e.target.value } : row) })}
+                      className="w-1/3 px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                      placeholder="Title (optional)"
+                    />
+                    <input
+                      value={f.description}
+                      onChange={(e) => setForm({ ...form, features: form.features.map((row, j) => j === i ? { ...row, description: e.target.value } : row) })}
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                      placeholder="Feature description"
+                    />
+                    <button type="button" onClick={() => setForm({ ...form, features: form.features.filter((_, j) => j !== i) })} className="px-3 rounded-xl bg-dark-200 text-muted text-sm hover:text-red-400 transition-colors" title="Remove feature">✕</button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setForm({ ...form, features: [...form.features, EMPTY_FEATURE] })} className="px-4 py-2 rounded-xl bg-dark-200 text-muted text-sm font-medium hover:bg-dark-300 transition-colors border border-dark-300">
+                  + Add feature
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="proj-role" className="block text-sm text-muted mb-1">Role</label>
+                  <input
+                    id="proj-role"
+                    value={form.role}
+                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                    placeholder="e.g. Sole developer"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proj-context" className="block text-sm text-muted mb-1">Context</label>
+                  <input
+                    id="proj-context"
+                    value={form.context}
+                    onChange={(e) => setForm({ ...form, context: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                    placeholder="e.g. University semester project"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="proj-image" className="block text-sm text-muted mb-1">Cover image path</label>
+                <input
+                  id="proj-image"
+                  value={form.image}
+                  onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                  placeholder="/images/projects/campnect-cover.png — local path only, no external URLs"
+                />
+              </div>
+              <div>
+                <span className="block text-sm text-muted mb-1">Screenshots</span>
+                {form.screenshots.map((s, i) => (
+                  <div key={i} className="mb-2 p-3 rounded-xl bg-dark border border-dark-200 space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        value={s.src}
+                        onChange={(e) => setForm({ ...form, screenshots: form.screenshots.map((row, j) => j === i ? { ...row, src: e.target.value } : row) })}
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-dark-100 border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                        placeholder="/images/projects/shot-1.png — local path only"
+                      />
+                      <select
+                        value={s.device}
+                        onChange={(e) => setForm({ ...form, screenshots: form.screenshots.map((row, j) => j === i ? { ...row, device: e.target.value } : row) })}
+                        className="px-3 py-2.5 rounded-xl bg-dark-100 border border-dark-200 text-white focus:outline-none focus:border-accent/50 transition-all text-sm"
+                      >
+                        <option value="desktop">Desktop</option>
+                        <option value="mobile">Mobile</option>
+                      </select>
+                      <button type="button" onClick={() => setForm({ ...form, screenshots: form.screenshots.filter((_, j) => j !== i) })} className="px-3 rounded-xl bg-dark-200 text-muted text-sm hover:text-red-400 transition-colors" title="Remove screenshot">✕</button>
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        value={s.alt}
+                        onChange={(e) => setForm({ ...form, screenshots: form.screenshots.map((row, j) => j === i ? { ...row, alt: e.target.value } : row) })}
+                        className="flex-1 px-4 py-2 rounded-xl bg-dark-100 border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                        placeholder="Alt text (accessibility)"
+                      />
+                      <input
+                        value={s.caption}
+                        onChange={(e) => setForm({ ...form, screenshots: form.screenshots.map((row, j) => j === i ? { ...row, caption: e.target.value } : row) })}
+                        className="flex-1 px-4 py-2 rounded-xl bg-dark-100 border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                        placeholder="Caption (optional)"
+                      />
+                    </div>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setForm({ ...form, screenshots: [...form.screenshots, EMPTY_SHOT] })} className="px-4 py-2 rounded-xl bg-dark-200 text-muted text-sm font-medium hover:bg-dark-300 transition-colors border border-dark-300">
+                  + Add screenshot
+                </button>
               </div>
             </div>
             <div className="flex gap-3">

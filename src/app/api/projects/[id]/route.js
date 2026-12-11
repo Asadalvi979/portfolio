@@ -1,4 +1,5 @@
 import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
+import { sanitizeProjectFields } from "@/lib/project-fields";
 
 export async function GET(_, { params }) {
   const projects = await readData("projects.json");
@@ -12,7 +13,7 @@ export async function PUT(req, { params }) {
   const projects = await readData("projects.json");
   const idx = projects.findIndex((p) => p.id === Number(params.id));
   if (idx === -1) return jsonResponse({ error: "Not found" }, 404);
-  projects[idx] = { ...projects[idx], ...body };
+  projects[idx] = { ...projects[idx], ...body, ...sanitizeProjectFields(body) };
   await writeData("projects.json", projects);
   return jsonResponse(projects[idx]);
 }
