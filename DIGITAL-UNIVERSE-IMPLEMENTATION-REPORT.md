@@ -179,7 +179,7 @@ Local stage commits on `redesign/digital-universe` (base `ffff41a`):
 | 7 | `f68913b` | feat(universe): coordinated motion, responsive refinement and accessibility |
 | 8 | *(this report + 2 fixes — local commit to be pushed by the coordinator)* | docs: Digital Universe implementation report |
 
-Remote SHAs from the coordinator's snapshot pushes (same 7 stages, in order): `e427a8b`, `916cf39`, `e6678f4`, `cf14e23`, `94368be`, `a39dbac`, `805cbb4` (remote head). The Stage 8 commit SHA will be added by the coordinator after pushing this report.
+Remote SHAs from the coordinator's snapshot pushes (same 7 stages, in order): `e427a8b`, `916cf39`, `e6678f4`, `cf14e23`, `94368be`, `a39dbac`, `805cbb4`. Stage 8 (this report + two small fixes) pushed as `fa4e6ee`.
 
 ## 10. Remaining content / asset requirements (owner)
 
