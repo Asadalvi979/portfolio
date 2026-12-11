@@ -7,7 +7,7 @@ import {
   UniverseButton,
   Chip,
   PlanetEmblem,
-  IllustrativePreview,
+  ProjectVisual,
   ProjectLinkButtons,
 } from "@/components/universe";
 import { getSafeLiveUrl, getSafeSourceUrl } from "@/lib/project-links";
@@ -33,12 +33,17 @@ import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
  *   image (string, local path only)
  * Nothing is invented when a field is absent: the section is hidden.
  *
- * IMAGERY — no real screenshots exist yet, so the cover and gallery slots
- * use labelled illustrative compositions ("Illustrative preview — not a
- * screenshot"). When `screenshots` / `image` entries exist they render
- * ONLY if they are local paths (starting with "/"); external URLs are
- * never hotlinked and are skipped. When no images exist, the gallery shows
- * an honest text note — never empty boxes.
+ * IMAGERY — real screenshots where they exist (Stage B: the serialiser
+ * fills in known captures for CampNect and Green Mart; the owner can also
+ * set `image` / `screenshots` on the record via the dashboard). Every
+ * image slot renders through ProjectVisual: the real capture when its
+ * file exists, otherwise the labelled illustrative composition
+ * ("Illustrative preview — not a screenshot") — the page never shows a
+ * broken image. Screenshot entries render ONLY if they are local paths
+ * (starting with "/"); external URLs are never hotlinked and are skipped.
+ * When no images exist, the gallery shows an honest text note — never
+ * empty boxes. FoodLynk and rgb-color-screen have no captures and keep
+ * their illustrative previews.
  *
  * LINKS — Live Demo / Source Code go through the same allow-list as the
  * Galaxy (src/lib/project-links.js): unsafe or missing URLs render no
@@ -181,28 +186,19 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
         {/* Cinematic cover */}
         <Reveal variant="expand" delay={0.12} className="relative z-10">
           <section aria-label="Project cover">
-          {coverImage ? (
-            <figure>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={coverImage}
-                alt={`${project.title} — project image supplied with the project record`}
-                className="aspect-[16/9] w-full rounded-xl border border-universe-outline-variant object-cover"
-              />
-              <figcaption className="mt-2 font-label text-label-md text-universe-on-surface-variant">
-                Project image supplied with the project record
-              </figcaption>
-            </figure>
-          ) : (
-            <IllustrativePreview project={project} variant="desktop" caption="Application Cover" />
-          )}
+            <ProjectVisual
+              project={project}
+              src={coverImage}
+              variant="desktop"
+              caption="Application Cover"
+            />
           </section>
         </Reveal>
 
         {/* Problem / Solution — optional, render only when the data exists */}
         {project.problem || project.solution ? (
           <Reveal variant="rise" whileInView className="relative z-10">
-          <section className="grid gap-6 md:grid-cols-2" aria-label="Problem and solution">
+          <section className="grid grid-cols-1 gap-6 md:grid-cols-2" aria-label="Problem and solution">
             {project.problem ? (
               <article className="flex flex-col gap-3 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8">
                 <span className="font-label text-label-md text-universe-primary">The Problem</span>
@@ -233,7 +229,7 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
             <h2 id="features-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
               Key Features
             </h2>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
               {features.map((feature, i) => (
                 <FeatureCard key={i} feature={feature} index={i} />
               ))}
@@ -290,19 +286,16 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
               {desktopShots.length > 0 ? (
                 <div>
                   <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">Desktop View</h3>
-                  <div className="grid gap-6 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     {desktopShots.map((shot, i) => (
-                      <figure key={i}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={shot.src}
-                          alt={shot.alt || `${project.title} — desktop view`}
-                          className="aspect-[16/10] w-full rounded-xl border border-universe-outline-variant object-cover"
-                        />
-                        {shot.caption ? (
-                          <figcaption className="mt-2 font-label text-label-md text-universe-on-surface-variant">{shot.caption}</figcaption>
-                        ) : null}
-                      </figure>
+                      <ProjectVisual
+                        key={i}
+                        project={project}
+                        src={shot.src}
+                        alt={shot.alt}
+                        variant="desktop"
+                        caption={shot.caption || undefined}
+                      />
                     ))}
                   </div>
                 </div>
@@ -312,23 +305,22 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
                   <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">Mobile View</h3>
                   <div className="flex flex-wrap gap-6">
                     {mobileShots.map((shot, i) => (
-                      <figure key={i} className="w-full max-w-[220px]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={shot.src}
-                          alt={shot.alt || `${project.title} — mobile view`}
-                          className="aspect-[9/16] w-full rounded-xl border border-universe-outline-variant object-cover"
-                        />
-                        {shot.caption ? (
-                          <figcaption className="mt-2 font-label text-label-md text-universe-on-surface-variant">{shot.caption}</figcaption>
-                        ) : null}
-                      </figure>
+                      <ProjectVisual
+                        key={i}
+                        project={project}
+                        src={shot.src}
+                        alt={shot.alt}
+                        variant="mobile"
+                        caption={shot.caption || undefined}
+                        className="w-full max-w-[220px]"
+                      />
                     ))}
                   </div>
                 </div>
               ) : null}
               <p className="font-label text-label-md text-universe-on-surface-variant">
-                Images shown as supplied in the project record.
+                Screenshots shown as supplied with the project record, or from the
+                project&apos;s published captures.
               </p>
             </div>
           )}
@@ -345,7 +337,7 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
             <p className="mt-2 font-body text-body-md text-universe-on-surface-variant">
               {project.subProjects.length} individual projects in this collection
             </p>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
               {project.subProjects.map((sub, i) => {
                 const subLive = getSafeLiveUrl(sub);
                 const subSource = getSafeSourceUrl(sub);
@@ -390,7 +382,7 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
             <h2 id="related-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
               Other Worlds
             </h2>
-            <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               {others.map((other) => (
                 <Link
                   key={other.id}
