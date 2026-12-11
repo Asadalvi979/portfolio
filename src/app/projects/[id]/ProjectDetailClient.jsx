@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -10,7 +11,7 @@ import {
   ProjectVisual,
   ProjectLinkButtons,
 } from "@/components/universe";
-import { getSafeLiveUrl, getSafeSourceUrl } from "@/lib/project-links";
+import { getSafeLiveUrl, getSafeSourceUrl, resolvePlanetHues } from "@/lib/project-links";
 import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 
 /**
@@ -106,6 +107,19 @@ function FeatureCard({ feature, index }) {
 
 export default function ProjectDetailClient({ project, related = [], index = 0 }) {
   const reducedMotion = useReducedMotion();
+  const others = useMemo(
+    () => (Array.isArray(related) ? related : []),
+    [related]
+  );
+
+  // Render-time hue guardrail, same as the Galaxy: a later visible
+  // project whose hue lands within 12° of an earlier one is nudged +37°
+  // (see resolvePlanetHues). planetHue() itself is unchanged. Hooks stay
+  // above the early return below so hook order never changes.
+  const planetHues = useMemo(
+    () => resolvePlanetHues([project, ...others]),
+    [project, others]
+  );
 
   if (!project) {
     return (
@@ -133,7 +147,6 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
   const mobileShots = shots.filter((s) => s.device === "mobile");
   const coverImage = isLocalPath(project.image) ? project.image : null;
   const hasSubProjects = Array.isArray(project.subProjects) && project.subProjects.length > 0;
-  const others = Array.isArray(related) ? related : [];
 
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
@@ -167,7 +180,7 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
           className="relative z-10 flex flex-col gap-6"
         >
           <div className="flex items-start gap-5">
-            <PlanetEmblem project={project} size="lg" selected />
+            <PlanetEmblem project={project} size="lg" selected hue={planetHues.get(project)} />
             <div className="min-w-0 pt-1">
               <span className="font-label text-label-md text-universe-primary">
                 World {String((index ?? 0) + 1).padStart(2, "0")} · Project World
@@ -389,7 +402,7 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
                   href={`/projects/${other.id}`}
                   className="group flex items-center gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 transition-colors duration-state-change ease-state-change hover:border-universe-primary/60"
                 >
-                  <PlanetEmblem project={other} size="sm" />
+                  <PlanetEmblem project={other} size="sm" hue={planetHues.get(other)} />
                   <span className="min-w-0">
                     <span className="block font-label text-label-md text-universe-primary">Project World</span>
                     <span className="block truncate font-headline text-title-lg text-universe-on-surface group-hover:text-universe-primary">

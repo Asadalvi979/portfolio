@@ -14,7 +14,7 @@ import {
   EmptyState,
 } from "@/components/universe";
 import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
-import { orbitLabel } from "@/lib/project-links";
+import { orbitLabel, resolvePlanetHues } from "@/lib/project-links";
 import { firstScreenshotSrc } from "@/lib/project-screenshots";
 
 /**
@@ -107,6 +107,12 @@ export default function ProjectsClient({ projectsData, categories }) {
     filtered.findIndex((p) => p.id === selectedId)
   );
   const selected = filtered[selectedIndex] ?? null;
+
+  // Render-time hue guardrail: a later visible project whose hue lands
+  // within 12° of an earlier one is nudged +37° (see resolvePlanetHues
+  // in src/lib/project-links.js). planetHue() itself is unchanged, so a
+  // project's identity stays stable across pages and visits.
+  const planetHues = useMemo(() => resolvePlanetHues(filtered), [filtered]);
 
   const orbitPageCount = Math.max(1, Math.ceil(filtered.length / ORBITAL_PAGE_SIZE));
   const safeOrbitPage = Math.min(orbitPage, orbitPageCount - 1);
@@ -231,7 +237,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                                 : "border-universe-outline-variant bg-universe-surface-container-low hover:border-universe-primary/50"
                             }`}
                           >
-                            <PlanetEmblem project={project} size="sm" selected={isSelected} />
+                            <PlanetEmblem project={project} size="sm" selected={isSelected} hue={planetHues.get(project)} />
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-2">
                                 <span className="truncate font-headline text-title-md text-universe-on-surface">
@@ -319,7 +325,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                           />
                         </div>
                         <div className="flex items-start gap-4">
-                          <PlanetEmblem project={selected} size="md" selected />
+                          <PlanetEmblem project={selected} size="md" selected hue={planetHues.get(selected)} />
                           <div>
                             <h3 className="font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
                               {selected.title}
@@ -382,7 +388,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                       variant="desktop"
                     />
                     <div className="flex items-start gap-4">
-                      <PlanetEmblem project={project} size="sm" />
+                      <PlanetEmblem project={project} size="sm" hue={planetHues.get(project)} />
                       <div className="min-w-0">
                         <span className="font-label text-label-md text-universe-primary">
                           World {String(i + 1).padStart(2, "0")}

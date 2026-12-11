@@ -30,6 +30,10 @@
  * derived from its own id (never from another project's assets): a hue
  * (golden-angle hash of the id) and a monogram (first letters of the first
  * two words of the title). No binary images, no hotlinked Stitch art.
+ * PLANET_IMAGES (below) is the empty registry for recovered Stitch planet
+ * art — local files only, added only when an image is actually recovered;
+ * resolvePlanetHues() is the render-time guardrail that nudges a later
+ * project's hue +37° when it collides within 12° of a visible neighbour.
  */
 
 /** slug -> verified live hostnames for that project. */
@@ -109,20 +113,95 @@ export function projectMonogram(project) {
 }
 
 /**
+ * projectIdHash(project) — the numeric hash behind planetHue (also the
+ * turbulence seed for the procedural planet surface). Unsigned 32-bit
+ * accumulation of charCode * 31 over the project id (or title fallback).
+ */
+export function projectIdHash(project) {
+  const key = String(project?.id ?? project?.title ?? "");
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+/**
  * planetHue(project) — deterministic hue (0–359) from the project id via a
  * golden-angle hash, so every project keeps the same distinct hue on every
  * render and no two adjacent ids collide. Derived from the id alone, so
  * adding/removing projects never re-colours the others.
  */
 export function planetHue(project) {
-  const key = String(project?.id ?? project?.title ?? "");
-  let hash = 0;
-  for (let i = 0; i < key.length; i += 1) {
-    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  }
   // Champagne (#F5D592 ≈ 42°) is the site accent, so rotate the palette
   // away from it: offset by 150° keeps planets distinct from the UI chrome.
-  return Math.round((hash * 137.508 + 150) % 360);
+  return Math.round((projectIdHash(project) * 137.508 + 150) % 360);
+}
+
+/**
+ * PLANET_IMAGES — recovered Stitch planet art, keyed by projectSlug().
+ *
+ * EMPTY for now: all 13 Stitch images are login-gated Google AIDA URLs
+ * (see stitch-planet-investigation-2026-12-11.md §1–§3) — none could be
+ * recovered, and those URLs must never be hotlinked. When an image IS
+ * recovered through an authenticated browser session, save it to
+ * `public/planets/<slug>.png` and add its LOCAL path here, e.g.
+ *   campnect: "/planets/campnect.png",
+ *   foodlynk: "/planets/foodlynk.png",
+ *   "green-mart-grocery": "/planets/green-mart.png",
+ *   "rgb-color-screen": "/planets/rgb-color-screen.png",
+ * PlanetEmblem renders the image (monogram hidden) with an onError
+ * fallback to the procedural planet, so a missing file never breaks the
+ * page. A project with no entry here always renders the procedural
+ * planet in its planetHue with its monogram — never a grey placeholder,
+ * never another project's image, never a hotlink.
+ */
+export const PLANET_IMAGES = {};
+
+/**
+ * planetImageSrc(project) — the registered local planet-art path for a
+ * project, or null when none is registered. Only local paths (starting
+ * with "/") are ever returned; anything else is treated as no image.
+ */
+export function planetImageSrc(project) {
+  const src = PLANET_IMAGES[projectSlug(project)];
+  return typeof src === "string" && src.startsWith("/") ? src : null;
+}
+
+/**
+ * resolvePlanetHues(projects) — render-time hue-collision guardrail.
+ *
+ * planetHue() is deterministic per id, but a newly added project could
+ * still land within 12° of a visible neighbour on the hue wheel. Walk
+ * the visible list in order; when a project's hue falls within 12° of
+ * any hue already assigned (circular distance), nudge the LATER one by
+ * +37° (one golden-angle step) until it clears every assigned hue.
+ * planetHue() itself is unchanged — this only adjusts the hue used for
+ * this render, so identities stay stable across pages. Returns a Map
+ * keyed by the project object (the same references the call site
+ * renders); look up with `hues.get(project)` and fall back to
+ * planetHue(project) when absent.
+ */
+const HUE_COLLISION_WINDOW = 12;
+const HUE_NUDGE_STEP = 37;
+
+export function resolvePlanetHues(projects) {
+  const assigned = [];
+  const hues = new Map();
+  for (const project of Array.isArray(projects) ? projects : []) {
+    let hue = planetHue(project);
+    while (
+      assigned.some((taken) => {
+        const diff = Math.abs(hue - taken) % 360;
+        return Math.min(diff, 360 - diff) <= HUE_COLLISION_WINDOW;
+      })
+    ) {
+      hue = (hue + HUE_NUDGE_STEP) % 360;
+    }
+    assigned.push(hue);
+    hues.set(project, hue);
+  }
+  return hues;
 }
 
 /** Ordinal label for a project's position in the current record list. */
