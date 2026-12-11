@@ -2,7 +2,7 @@
 
 Branch: `redesign/digital-universe` · Base: `master` at `ffff41a` (untouched — verified, see §6)
 Date verified: 2026-12-11 · Verified against local HEAD `f68913b` (Stage 7) plus the two Stage 8 fixes in §5.
-Final Fixes round: 2026-12-11 — see §11. The round's remote commits are `f716d9b` (Stage A fixes), `b9bdd7e` (Stage B screenshot integration), `24d3e4d` (Stage C fidelity corrections), plus 12 single-file deletions of the legacy components (§11). Branch head at time of writing §11: `24d3e4d`.
+Final Fixes round: 2026-12-11 — see §11. The round's remote commits are `f716d9b` (Stage A fixes), `b9bdd7e` (Stage B screenshot integration), `24d3e4d` (Stage C fidelity corrections), plus 12 single-file deletions of the legacy components (§11). Branch head after the Final Fixes report push: `adbbdb3` (this report, `docs: Final Fixes round`); final head recorded in §11.
 Status: **ready for draft PR review.** Nothing has been merged or deployed. The owner reviews the Vercel preview first; nothing goes live before that review.
 
 ## 1. What was built
@@ -194,7 +194,7 @@ Remote SHAs from the coordinator's snapshot pushes (same 7 stages, in order): `e
 ## 11. Final Fixes round (2026-12-11)
 
 Branch: https://github.com/Asadalvi979/portfolio/tree/redesign/digital-universe · Draft PR: https://github.com/Asadalvi979/portfolio/pull/1 (base `master`, draft, not merged; `master` untouched at `ffff41a`).
-Latest commit at time of writing this section: `24d3e4d` (Stage C fidelity push). This report update is pushed as its own commit afterwards; the final head SHA is in the coordinator's completion report.
+Latest commit at time of writing this section: `24d3e4d` (Stage C fidelity push). This report update was pushed as commit `adbbdb3` (`docs: Final Fixes round — fixes, screenshots, fidelity, preview risk`); this follow-up line records that SHA, and the branch head is now `adbbdb3` unless a later commit follows.
 
 **Correction to this report's earlier text:** §5 said the captured screenshots were "not in the repo … after which the Galaxy/Project World code gets wired to them". The wiring is now done (below) — the only thing still missing is the PNG files themselves. §7's "no visual/browser testing", "reduced motion verified by code only", and the two documented risks are likewise superseded by this section. Nothing in this section redesigns anything: Stitch remains the visual authority.
 
