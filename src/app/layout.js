@@ -1,23 +1,32 @@
-import { Inter, Poppins, JetBrains_Mono } from "next/font/google";
+import { Cormorant, Lato, Spline_Sans_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import LayoutContent from "@/components/LayoutContent";
 
-const inter = Inter({
+// Digital Universe typography (design-system MD):
+// Cormorant — display/headlines; Lato — body/nav; Spline Sans Mono — labels.
+// display: swap; latin subset. System fallbacks (Georgia / system sans /
+// ui-monospace) are declared in tailwind.config.js font families.
+const cormorant = Cormorant({
   subsets: ["latin"],
+  weight: ["500", "600"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-display",
+});
+
+const lato = Lato({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
   variable: "--font-body",
 });
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-heading",
-});
-
-const jetbrainsMono = JetBrains_Mono({
+const splineSansMono = Spline_Sans_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
-  variable: "--font-code",
+  display: "swap",
+  variable: "--font-label",
 });
 
 const SITE_URL = "https://www.asadullahsadiq.me";
@@ -149,7 +158,13 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className="dark">
       <body
-        className={`${inter.variable} ${poppins.variable} ${jetbrainsMono.variable} ${inter.className}`}
+        className={`${cormorant.variable} ${lato.variable} ${splineSansMono.variable} ${lato.className}`}
+        style={{
+          // Aliases so existing components using --font-heading / --font-code
+          // keep resolving until later stages replace them.
+          "--font-heading": "var(--font-display)",
+          "--font-code": "var(--font-label)",
+        }}
       >
         <script
           type="application/ld+json"

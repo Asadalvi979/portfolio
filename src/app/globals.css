@@ -2,6 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Digital Universe design tokens — source of truth:
+ * stitch/digital_universe_design_system.md
+ * Every token is a CSS variable; Tailwind reads them via the `universe.*`
+ * color scale in tailwind.config.js. Never hardcode a hex value in a
+ * component — use the token.
+ */
+:root {
+  /* Champagne primary */
+  --color-primary: #f5d592;
+  --color-on-primary: #3f2e00;
+  --color-primary-container: #d8b979;
+  --color-on-primary-container: #5f4914;
+  /* Celestial blue secondary */
+  --color-secondary: #9fcafe;
+  --color-on-secondary: #003258;
+  --color-secondary-container: #164976;
+  --color-on-secondary-container: #8db8eb;
+  /* Starlight silver tertiary */
+  --color-tertiary: #ced7ff;
+  --color-on-tertiary: #232f53;
+  --color-tertiary-container: #b0bbe8;
+  --color-on-tertiary-container: #3f4a71;
+  /* Error */
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+  /* Background / surface — deep midnight, never pure black */
+  --color-background: #10131d;
+  --color-on-background: #e0e2f0;
+  --color-surface: #10131d;
+  --color-surface-dim: #10131d;
+  --color-surface-bright: #363944;
+  --color-surface-container-lowest: #0b0e18;
+  --color-surface-container-low: #181b25;
+  --color-surface-container: #1c1f2a;
+  --color-surface-container-high: #272a34;
+  --color-surface-container-highest: #32343f;
+  --color-on-surface: #e0e2f0;
+  --color-surface-variant: #4d463a;
+  --color-on-surface-variant: #d0c5b5;
+  /* Outlines */
+  --color-outline: #999081;
+  --color-outline-variant: #4d463a;
+  /* Inverse */
+  --color-inverse-surface: #e0e2f0;
+  --color-inverse-on-surface: #2d303b;
+  --color-inverse-primary: #735b25;
+  --color-shadow: #000000;
+  --color-scrim: #000000;
+
+  /* Motion tokens (design-system MD) */
+  --motion-state-change: 150ms ease-out;
+  --motion-surface-enter: 320ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-orbital-drift: 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   * {
     margin: 0;
@@ -14,14 +72,15 @@
   }
 
   body {
-    font-family: var(--font-body), sans-serif;
-    @apply bg-light-50 text-text-dark dark:bg-dark dark:text-text;
+    font-family: var(--font-body), system-ui, sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-on-background);
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: rgba(59, 130, 246, 0.3);
-    color: #F8FAFC;
+    background-color: rgba(245, 213, 146, 0.35);
+    color: #e0e2f0;
   }
 
   ::-webkit-scrollbar {
@@ -29,22 +88,43 @@
   }
 
   ::-webkit-scrollbar-track {
-    @apply bg-light-100 dark:bg-dark-100;
+    background: var(--color-surface-container-lowest);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #3B82F6;
+    background: #d8b979;
     border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #2563EB;
+    background: #f5d592;
+  }
+
+  /*
+   * Accessible focus: 2px champagne outline with offset, on every
+   * keyboard-focusable element. Never remove the outline without a
+   * replacement — :focus-visible keeps mouse users free of the ring.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Links inside prose keep a visible underline affordance on focus. */
+  a:focus-visible {
+    outline-offset: 3px;
   }
 }
 
 @layer components {
   .section-container {
     @apply max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12;
+  }
+
+  /* Digital Universe content grid: 1184px, 48px desktop / 20px mobile padding */
+  .universe-container {
+    @apply max-w-universe mx-auto px-5 lg:px-12;
   }
 
   .section-padding {
@@ -82,6 +162,32 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /* --- Digital Universe motion utilities (transform/opacity only) --- */
+  .motion-state-change {
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  .motion-surface-enter {
+    animation: surfaceEnter 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .motion-orbital-drift {
+    animation: orbitalDrift 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Staggered reveal: set --universe-stagger-index (0-based) on each child
+     of a .motion-stagger group; delay steps in 60ms increments. */
+  .motion-stagger > * {
+    animation: surfaceEnter 320ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--universe-stagger-index, 0) * 60ms);
+  }
+
+  /* Hairline orbital divider used between universe sections */
+  .universe-divider {
+    border-color: var(--color-outline-variant);
+  }
 }
 
 @layer utilities {
@@ -90,7 +196,7 @@
   }
 
   .bg-grid {
-    background-image: 
+    background-image:
       linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
       linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
     background-size: 50px 50px;
@@ -139,4 +245,38 @@
 
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;
+}
+
+/*
+ * Reduced motion — the whole site must work with no movement.
+ * All universe animations collapse to instant state changes; twinkle,
+ * drift, float and reveal animations are removed, smooth scrolling is
+ * disabled, and transitions become instant. Content never depends on an
+ * animation having run.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .motion-stagger > *,
+  .motion-surface-enter,
+  .motion-orbital-drift,
+  .animate-twinkle,
+  .animate-orbital-drift,
+  .animate-surface-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
