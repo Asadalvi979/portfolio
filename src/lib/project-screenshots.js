@@ -66,6 +66,14 @@ const KNOWN_SCREENSHOTS = {
   },
 };
 
+/**
+ * Title alias: the Stitch card title is "Green Mart Grocery", while the
+ * stored record may be titled "Green Mart" — both forms map to the same
+ * real captures, so the screenshots never silently fall back to the
+ * illustration over a title spelling.
+ */
+KNOWN_SCREENSHOTS["green mart grocery"] = KNOWN_SCREENSHOTS["green mart"];
+
 function normaliseTitle(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }

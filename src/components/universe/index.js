@@ -18,6 +18,7 @@ export { default as UniverseMap } from "./UniverseMap";
 export { default as PlanetEmblem } from "./PlanetEmblem";
 export { default as IllustrativePreview } from "./IllustrativePreview";
 export { default as ProjectVisual } from "./ProjectVisual";
+export { default as ScreenshotLightbox } from "./ScreenshotLightbox";
 export { default as ProjectLinkButtons } from "./ProjectLinkButtons";
 export {
   getUniverseDestinations,

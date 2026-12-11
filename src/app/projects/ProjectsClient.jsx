@@ -11,47 +11,56 @@ import {
   Tabs,
   PlanetEmblem,
   ProjectVisual,
+  ScreenshotLightbox,
   EmptyState,
 } from "@/components/universe";
 import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
-import { orbitLabel, resolvePlanetHues } from "@/lib/project-links";
+import { categoryLabel, orbitLabel, resolvePlanetHues } from "@/lib/project-links";
 import { firstScreenshotSrc } from "@/lib/project-screenshots";
 
 /**
- * ProjectsClient — Project Galaxy (Stage 3).
+ * ProjectsClient — Project Galaxy (Stage 3, fidelity round).
  *
- * Three complementary views of the SAME dynamic project records, switched
- * with the Stage 1 Tabs (Galaxy Map / Visual Gallery / Plain List):
+ * Stitch layout, restored:
+ * - Header row: title + compact 2-tab pill group (Galaxy Map / Visual
+ *   Gallery) at the header's right. No search box, no category filters —
+ *   Stitch has none, and only a handful of projects exist.
+ * - The "Plain List" alternative stays reachable for accessibility, but
+ *   NOT as a third equal tab: a subtle "Plain list" text link beneath
+ *   the tab group switches to the same plain table, and back.
+ * - Galaxy Map (12-col: 5 selector / 7 preview): one planet per real
+ *   project (procedural PlanetEmblem, size sm). Tap a planet and the
+ *   whole preview updates — screenshots, title, description, tags,
+ *   Explore action — with an orbital-drift transition (instant when
+ *   reduced motion is preferred). Selected state is visible (champagne
+ *   ring + "Selected" badge + aria-pressed). The selected-world panel
+ *   is large, with a larger planet and a larger title.
+ * - Preview proportions: desktop + mobile previews share ONE fixed-height
+ *   frame (h-60) side by side, tops aligned, captions aligned — no more
+ *   16/10-vs-9/16 height mismatch or large unused areas. Every preview
+ *   is expandable: click (or keyboard-activate) to open the lightbox.
+ * - Visual Gallery: LARGE image-first cards, 2-col grid — the real
+ *   screenshot where one exists (CampNect, Green Mart), otherwise a
+ *   labelled illustrative preview. Category label restored on each card,
+ *   at most 3 tags, pill CTA (gold for the first world, outlined for
+ *   the rest). Each Explore action links to THAT project's own
+ *   /projects/[id] page.
+ * - Mobile (below lg): Stitch's distinct composition — planet chip row
+ *   → featured world card → "All Galaxy Worlds" list. No tabs, no
+ *   search, no filters on mobile; the desktop Map/Gallery modes are
+ *   untouched above lg.
  *
- * - Galaxy Map: one planet per real project (deterministic hue + monogram,
- *   no binary images). Tap/click a planet to select it; the preview card
- *   updates — large illustrative preview, title, description, technology
- *   chips, Explore Project — with an orbital-drift transform/opacity
- *   transition (instant when reduced motion is preferred). Selected state
- *   is visible (champagne ring + "Selected" badge + aria-pressed).
- *   Explore is a separate tap from selection.
- * - Visual Gallery: image-rich cards with LARGE previews — the real
- *   screenshot where one exists (Stage B: CampNect, Green Mart), otherwise
- *   a labelled illustrative preview. Each fallback is labelled
- *   "Illustrative preview — not a screenshot". Never a Stitch image,
- *   never a hotlink, never a broken image (ProjectVisual swaps to the
- *   illustration when a capture file is absent).
- * - Plain List: a conventional accessible table of the same records — the
- *   always-available browsing alternative, with no decoration dependency.
+ * Large counts: the orbit list shows ORBITAL_PAGE_SIZE planets per page
+ * (8). Above 8 projects it paginates (prev/next + page indicator) so the
+ * composition never crowds; each planet keeps its own hue across pages.
+ * Gallery and list need no pagination — a grid and a table grow
+ * naturally with the record count.
  *
- * Every Explore Project action links to THAT project's own
- * /projects/[id] page (never a shared CampNect link — the Stitch export
- * bug is fixed by construction: each card/planet reads its own id).
- *
- * Large counts: the orbital layout shows ORBITAL_PAGE_SIZE planets per
- * page (8). Above 8 projects the orbit list paginates (prev/next + page
- * indicator) so the composition never crowds; each planet keeps its own
- * hue/monogram across pages. Gallery and list need no pagination — a grid
- * and a table grow naturally with the record count.
- *
- * Copy is the screens' exact copy where truthful; technology chips are the
- * projects' real stored `technologies` arrays. No numerical stats, no
- * invented features, outcomes, dates or roles.
+ * Copy is the screens' exact copy where truthful; technology chips are
+ * the projects' real stored `technologies` arrays. No numerical stats,
+ * no invented features, outcomes, dates or roles. FoodLynk and
+ * rgb-color-screen keep labelled illustrative previews — no live site
+ * exists for either, so no screenshot is fabricated for them.
  */
 
 const ORBITAL_PAGE_SIZE = 8;
@@ -59,7 +68,6 @@ const ORBITAL_PAGE_SIZE = 8;
 const MODES = [
   { id: "map", label: "Galaxy Map", panelId: "panel-galaxy-map" },
   { id: "gallery", label: "Visual Gallery", panelId: "panel-visual-gallery" },
-  { id: "list", label: "Plain List", panelId: "panel-plain-list" },
 ];
 
 export default function ProjectsClient({ projectsData, categories }) {
@@ -70,150 +78,122 @@ export default function ProjectsClient({ projectsData, categories }) {
   );
   const [mode, setMode] = useState("map");
   const [selectedId, setSelectedId] = useState(projects[0]?.id ?? null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("all");
   const [orbitPage, setOrbitPage] = useState(0);
+  const [lightbox, setLightbox] = useState(null);
 
-  const filtered = useMemo(() => {
-    let list = projects;
-    if (activeCategory !== "all") {
-      list = list.filter((p) => p.category === activeCategory);
-    }
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.title?.toLowerCase().includes(query) ||
-          p.description?.toLowerCase().includes(query) ||
-          (Array.isArray(p.technologies) &&
-            p.technologies.some(
-              (t) => typeof t === "string" && t.toLowerCase().includes(query)
-            ))
-      );
-    }
-    return list;
-  }, [projects, activeCategory, searchQuery]);
-
-  // Keep the selection valid when the filter changes; reset paging too.
+  // Keep the selection valid if the record list changes.
   useEffect(() => {
-    setOrbitPage(0);
-    if (filtered.length > 0 && !filtered.some((p) => p.id === selectedId)) {
-      setSelectedId(filtered[0].id);
+    if (projects.length > 0 && !projects.some((p) => p.id === selectedId)) {
+      setSelectedId(projects[0].id);
     }
-  }, [filtered, selectedId]);
+  }, [projects, selectedId]);
 
   const selectedIndex = Math.max(
     0,
-    filtered.findIndex((p) => p.id === selectedId)
+    projects.findIndex((p) => p.id === selectedId)
   );
-  const selected = filtered[selectedIndex] ?? null;
+  const selected = projects[selectedIndex] ?? null;
 
   // Render-time hue guardrail: a later visible project whose hue lands
   // within 12° of an earlier one is nudged +37° (see resolvePlanetHues
   // in src/lib/project-links.js). planetHue() itself is unchanged, so a
   // project's identity stays stable across pages and visits.
-  const planetHues = useMemo(() => resolvePlanetHues(filtered), [filtered]);
+  const planetHues = useMemo(() => resolvePlanetHues(projects), [projects]);
 
-  const orbitPageCount = Math.max(1, Math.ceil(filtered.length / ORBITAL_PAGE_SIZE));
+  const orbitPageCount = Math.max(1, Math.ceil(projects.length / ORBITAL_PAGE_SIZE));
   const safeOrbitPage = Math.min(orbitPage, orbitPageCount - 1);
-  const visibleOrbits = filtered.slice(
+  const visibleOrbits = projects.slice(
     safeOrbitPage * ORBITAL_PAGE_SIZE,
     safeOrbitPage * ORBITAL_PAGE_SIZE + ORBITAL_PAGE_SIZE
   );
 
-  const filterCategories = (Array.isArray(categories) ? categories : []).filter(
-    (c) => c.id !== "all"
-  );
+  const openLightbox = (project, device) => {
+    setLightbox({
+      project,
+      src: firstScreenshotSrc(project, device),
+      label: device === "mobile" ? "Mobile" : "Desktop Interface",
+      variant: device,
+    });
+  };
+
+  const others = selected
+    ? projects.filter((p) => p.id !== selected.id)
+    : projects;
 
   return (
     <CelestialBackground variant="galaxy" className="bg-universe-surface-container-lowest">
       <div className="universe-container flex flex-col gap-10 py-12 md:py-16">
         {/*
           Galaxy entrance — orbital sweep-in (Stage 7): the heading sweeps
-          in from the left over 600ms (orbital-drift token), the filters
-          rise after it, and each planet in the orbit list sweeps in
-          behind the previous one. The selected-world preview keeps its
-          existing orbital-drift transition. Reduced motion: all static.
+          in from the left over 600ms (orbital-drift token), and each planet
+          in the orbit list sweeps in behind the previous one. The
+          selected-world preview keeps its existing orbital-drift
+          transition. Reduced motion: all static.
         */}
-        <Reveal variant="sweep">
-          <SectionHeading
-            eyebrow="Destination 01 · Project Galaxy"
-            title="Worlds Built in Code"
-            description="Select a planet in orbit to inspect its application preview, or switch to the visual gallery to browse every project side by side."
-          />
-        </Reveal>
-
-        {/* Search & category filter (applies to all three views) */}
-        <Reveal
-          variant="rise"
-          delay={0.06}
-          className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center"
-        >
-          <label className="relative w-full max-w-md flex-1">
-            <span className="sr-only">Search projects</span>
-            <input
-              type="search"
-              placeholder="Search projects..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-universe-outline-variant bg-universe-surface-container-low px-4 py-3 font-body text-body-md text-universe-on-surface placeholder:text-universe-on-surface-variant/60 focus:border-universe-primary focus:outline-none focus:ring-1 focus:ring-universe-primary"
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Reveal variant="sweep">
+            <SectionHeading
+              eyebrow="Destination 01 · Project Galaxy"
+              title="Worlds Built in Code"
+              description="Select a planet in orbit to inspect its application preview, or switch to the visual gallery to browse every project side by side."
             />
-          </label>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-            <Chip
-              variant="filter"
-              selected={activeCategory === "all"}
-              onClick={() => setActiveCategory("all")}
-            >
-              All Projects
-            </Chip>
-            {filterCategories.map((cat) => (
-              <Chip
-                key={cat.id}
-                variant="filter"
-                selected={activeCategory === cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-              >
-                {cat.label}
-              </Chip>
-            ))}
-          </div>
-        </Reveal>
+          </Reveal>
 
-        <div className="relative z-10">
-          <Tabs tabs={MODES} activeId={mode} onChange={setMode} ariaLabel="Project views" />
+          {/* Compact 2-tab group + the demoted Plain List link (desktop only;
+              mobile uses its own Stitch composition below, with no tabs). */}
+          <div className="relative z-10 hidden flex-col items-end gap-2 lg:flex">
+            <Tabs
+              tabs={MODES}
+              activeId={mode}
+              onChange={setMode}
+              ariaLabel="Project views"
+            />
+            {mode === "list" ? (
+              <button
+                type="button"
+                onClick={() => setMode("map")}
+                className="font-label text-label-md text-universe-on-surface-variant underline-offset-4 transition-colors duration-state-change ease-state-change hover:text-universe-primary hover:underline"
+              >
+                ← Back to the Galaxy Map
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMode("list")}
+                className="font-label text-label-md text-universe-on-surface-variant underline-offset-4 transition-colors duration-state-change ease-state-change hover:text-universe-primary hover:underline"
+              >
+                Plain list
+              </button>
+            )}
+          </div>
         </div>
 
-        {filtered.length === 0 ? (
+        {projects.length === 0 ? (
           <EmptyState
             title="No worlds in this orbit"
-            description={
-              projects.length === 0
-                ? "No projects published yet."
-                : "No projects match your search or filter."
-            }
+            description="No projects published yet."
           />
         ) : (
           <>
-            {/* ---------- Galaxy Map ---------- */}
+            {/* ---------- Galaxy Map (desktop) ---------- */}
             {mode === "map" && (
               <div
                 role="tabpanel"
                 id="panel-galaxy-map"
                 aria-labelledby="tab-map"
-                className="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-5"
+                className="relative z-10 hidden grid-cols-12 gap-8 lg:grid"
               >
-                {/* Orbit list */}
-                <div className="lg:col-span-2">
+                {/* Orbit list — 5 cols */}
+                <div className="col-span-5">
                   <p className="mb-4 flex items-center justify-between font-label text-label-md text-universe-on-surface-variant">
-                    <span>
-                      {filtered.length} Active {filtered.length === 1 ? "World" : "Worlds"}
+                    <span className="text-universe-secondary">
+                      {projects.length} Active {projects.length === 1 ? "World" : "Worlds"}
                     </span>
                     <span>Click a planet to inspect</span>
                   </p>
                   <ul className="flex flex-col gap-3" role="list">
                     {visibleOrbits.map((project, orbitIndex) => {
-                      const index = filtered.findIndex((p) => p.id === project.id);
+                      const index = projects.findIndex((p) => p.id === project.id);
                       const isSelected = selected?.id === project.id;
                       return (
                         <motion.li
@@ -233,24 +213,34 @@ export default function ProjectsClient({ projectsData, categories }) {
                             aria-label={`${project.title}, ${orbitLabel(index)}${isSelected ? ", selected" : ""}`}
                             className={`flex min-h-[64px] w-full items-center gap-4 rounded-xl border p-3 text-left transition-colors duration-state-change ease-state-change ${
                               isSelected
-                                ? "border-universe-primary/60 bg-universe-surface-container-high"
+                                ? "border-universe-primary/60 bg-universe-surface-container"
                                 : "border-universe-outline-variant bg-universe-surface-container-low hover:border-universe-primary/50"
                             }`}
                           >
                             <PlanetEmblem project={project} size="sm" selected={isSelected} hue={planetHues.get(project)} />
                             <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2">
-                                <span className="truncate font-headline text-title-md text-universe-on-surface">
+                              <span className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`truncate font-headline text-title-md ${
+                                    isSelected
+                                      ? "text-universe-primary"
+                                      : "text-universe-on-surface"
+                                  }`}
+                                >
                                   {project.title}
                                 </span>
-                                {isSelected ? (
-                                  <span className="shrink-0 rounded-full border border-universe-primary/40 bg-universe-surface-container-high px-2 py-0.5 font-label text-label-sm text-universe-primary">
-                                    Selected
-                                  </span>
-                                ) : null}
+                                <span
+                                  className={`shrink-0 font-label text-label-sm ${
+                                    isSelected
+                                      ? "text-universe-primary"
+                                      : "text-universe-on-surface-variant/70"
+                                  }`}
+                                >
+                                  {isSelected ? "Selected" : orbitLabel(index)}
+                                </span>
                               </span>
-                              <span className="block truncate font-body text-body-sm text-universe-on-surface-variant">
-                                {orbitLabel(index)} · {project.description}
+                              <span className="mt-0.5 block font-body text-body-sm text-universe-on-surface-variant line-clamp-2">
+                                {project.description}
                               </span>
                             </span>
                           </button>
@@ -283,8 +273,8 @@ export default function ProjectsClient({ projectsData, categories }) {
                   ) : null}
                 </div>
 
-                {/* Selected-world preview */}
-                <div className="lg:col-span-3">
+                {/* Selected-world preview — 7 cols, larger presence */}
+                <div className="col-span-7">
                   <AnimatePresence mode="wait">
                     {selected ? (
                       <motion.article
@@ -308,26 +298,37 @@ export default function ProjectsClient({ projectsData, categories }) {
                             Desktop + Mobile
                           </span>
                         </div>
-                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-5">
+                        {/*
+                          Balanced previews: both frames share one fixed
+                          height (h-60) and align at the top, so the
+                          captions line up and no large unused area
+                          remains beside either shot. Click either shot
+                          to inspect it in the lightbox.
+                        */}
+                        <div className="grid grid-cols-12 items-start gap-4">
                           <ProjectVisual
                             project={selected}
                             src={firstScreenshotSrc(selected, "desktop")}
                             variant="desktop"
                             caption="Desktop Interface"
-                            className="sm:col-span-3"
+                            sizing="fixed"
+                            onExpand={() => openLightbox(selected, "desktop")}
+                            className="col-span-9"
                           />
                           <ProjectVisual
                             project={selected}
                             src={firstScreenshotSrc(selected, "mobile")}
                             variant="mobile"
                             caption="Mobile"
-                            className="sm:col-span-2"
+                            sizing="fixed"
+                            onExpand={() => openLightbox(selected, "mobile")}
+                            className="col-span-3"
                           />
                         </div>
-                        <div className="flex items-start gap-4">
-                          <PlanetEmblem project={selected} size="md" selected hue={planetHues.get(selected)} />
-                          <div>
-                            <h3 className="font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
+                        <div className="flex items-center gap-5">
+                          <PlanetEmblem project={selected} size="lg" selected hue={planetHues.get(selected)} />
+                          <div className="min-w-0">
+                            <h3 className="font-headline text-headline-lg text-universe-on-surface">
                               {selected.title}
                             </h3>
                             <p className="mt-2 font-body text-body-md text-universe-on-surface-variant text-pretty">
@@ -361,74 +362,77 @@ export default function ProjectsClient({ projectsData, categories }) {
               </div>
             )}
 
-            {/* ---------- Visual Gallery ---------- */}
+            {/* ---------- Visual Gallery (desktop) ---------- */}
             {mode === "gallery" && (
               <div
                 role="tabpanel"
                 id="panel-visual-gallery"
                 aria-labelledby="tab-gallery"
-                className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2"
+                className="relative z-10 hidden grid-cols-2 gap-6 lg:grid"
               >
-                {filtered.map((project, i) => (
-                  <motion.article
-                    key={project.id}
-                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: "-80px" }}
-                    transition={{
-                      duration: MOTION.surfaceEnter.duration,
-                      ease: MOTION.surfaceEnter.ease,
-                      delay: reducedMotion ? 0 : i * MOTION.staggerStep,
-                    }}
-                    className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6"
-                  >
-                    <ProjectVisual
-                      project={project}
-                      src={firstScreenshotSrc(project, "desktop")}
-                      variant="desktop"
-                    />
-                    <div className="flex items-start gap-4">
-                      <PlanetEmblem project={project} size="sm" hue={planetHues.get(project)} />
-                      <div className="min-w-0">
-                        <span className="font-label text-label-md text-universe-primary">
-                          World {String(i + 1).padStart(2, "0")}
-                        </span>
+                {projects.map((project, i) => {
+                  const cat = categoryLabel(project, categories);
+                  return (
+                    <motion.article
+                      key={project.id}
+                      initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: "-80px" }}
+                      transition={{
+                        duration: MOTION.surfaceEnter.duration,
+                        ease: MOTION.surfaceEnter.ease,
+                        delay: reducedMotion ? 0 : i * MOTION.staggerStep,
+                      }}
+                      className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6"
+                    >
+                      <ProjectVisual
+                        project={project}
+                        src={firstScreenshotSrc(project, "desktop")}
+                        variant="desktop"
+                        onExpand={() => openLightbox(project, "desktop")}
+                      />
+                      <div className="flex items-center justify-between gap-3">
                         <h3 className="font-headline text-headline-md text-universe-on-surface">
                           {project.title}
                         </h3>
+                        {cat ? (
+                          <span className="shrink-0 font-label text-label-sm text-universe-primary">
+                            {cat}
+                          </span>
+                        ) : null}
                       </div>
-                    </div>
-                    <p className="font-body text-body-md text-universe-on-surface-variant text-pretty">
-                      {project.description}
-                    </p>
-                    {Array.isArray(project.technologies) && project.technologies.length > 0 ? (
-                      <div className="flex flex-wrap gap-2">
-                        {project.technologies.map((tech) => (
-                          <Chip key={tech}>{tech}</Chip>
-                        ))}
+                      <p className="font-body text-body-md text-universe-on-surface-variant text-pretty">
+                        {project.description}
+                      </p>
+                      {Array.isArray(project.technologies) && project.technologies.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {project.technologies.slice(0, 3).map((tech) => (
+                            <Chip key={tech}>{tech}</Chip>
+                          ))}
+                        </div>
+                      ) : null}
+                      <div className="mt-auto pt-2">
+                        <UniverseButton
+                          href={`/projects/${project.id}`}
+                          variant={i === 0 ? "primary" : "secondary"}
+                        >
+                          Explore Project
+                          <span aria-hidden="true">→</span>
+                        </UniverseButton>
                       </div>
-                    ) : null}
-                    <div className="mt-auto pt-2">
-                      <Link
-                        href={`/projects/${project.id}`}
-                        className="inline-flex min-h-[44px] items-center gap-2 font-body text-label-lg text-universe-primary transition-colors duration-state-change ease-state-change hover:text-universe-on-surface"
-                      >
-                        Explore Project
-                        <span aria-hidden="true">→</span>
-                      </Link>
-                    </div>
-                  </motion.article>
-                ))}
+                    </motion.article>
+                  );
+                })}
               </div>
             )}
 
-            {/* ---------- Plain List (accessible alternative) ---------- */}
+            {/* ---------- Plain List (desktop, via the text link) ---------- */}
             {mode === "list" && (
               <div
                 role="tabpanel"
                 id="panel-plain-list"
-                aria-labelledby="tab-list"
-                className="relative z-10 overflow-x-auto rounded-xl border border-universe-outline-variant bg-universe-surface-container-low"
+                aria-labelledby="tab-map"
+                className="relative z-10 hidden overflow-x-auto rounded-xl border border-universe-outline-variant bg-universe-surface-container-low lg:block"
               >
                 <table className="w-full min-w-[560px] border-collapse text-left">
                   <caption className="px-6 pb-2 pt-5 text-left font-label text-label-md text-universe-on-surface-variant">
@@ -445,7 +449,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((project, i) => (
+                    {projects.map((project, i) => (
                       <tr
                         key={project.id}
                         className="border-b border-universe-outline-variant/60 last:border-b-0"
@@ -478,9 +482,137 @@ export default function ProjectsClient({ projectsData, categories }) {
                 </table>
               </div>
             )}
+
+            {/* ---------- Mobile Galaxy (Stitch mobile composition) ---------- */}
+            <div className="relative z-10 flex flex-col gap-6 lg:hidden">
+              {/* Planet chip row */}
+              <div
+                className="flex items-center gap-3 overflow-x-auto pb-1"
+                role="group"
+                aria-label="Select a project"
+              >
+                {projects.map((project, index) => {
+                  const isSelected = selected?.id === project.id;
+                  return (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => setSelectedId(project.id)}
+                      aria-pressed={isSelected}
+                      aria-label={`${project.title}, ${orbitLabel(index)}${isSelected ? ", selected" : ""}`}
+                      className={`flex shrink-0 items-center gap-2.5 rounded-full border px-4 py-2.5 transition-colors duration-state-change ease-state-change ${
+                        isSelected
+                          ? "border-universe-primary bg-universe-surface-container"
+                          : "border-universe-outline-variant bg-universe-surface-container-low hover:border-universe-primary/50"
+                      }`}
+                    >
+                      <PlanetEmblem project={project} size="xs" selected={isSelected} hue={planetHues.get(project)} />
+                      <span
+                        className={`whitespace-nowrap font-label text-label-md ${
+                          isSelected ? "text-universe-primary" : "text-universe-on-surface"
+                        }`}
+                      >
+                        {project.title}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Featured world card */}
+              <AnimatePresence mode="wait">
+                {selected ? (
+                  <motion.article
+                    key={selected.id}
+                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? undefined : { opacity: 0 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease }
+                    }
+                    aria-live="polite"
+                    className="flex flex-col gap-4 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="whitespace-nowrap font-label text-label-sm text-universe-primary">
+                        {orbitLabel(selectedIndex)} · Featured World
+                      </span>
+                      <span className="whitespace-nowrap font-label text-label-sm text-universe-secondary">
+                        Desktop + Mobile
+                      </span>
+                    </div>
+                    <ProjectVisual
+                      project={selected}
+                      src={firstScreenshotSrc(selected, "desktop")}
+                      variant="desktop"
+                      onExpand={() => openLightbox(selected, "desktop")}
+                    />
+                    <div className="flex flex-col gap-1">
+                      <h2 className="font-headline text-headline-lg-mobile text-universe-on-surface">
+                        {selected.title}
+                      </h2>
+                      <p className="font-body text-body-md text-universe-on-surface-variant text-pretty">
+                        {selected.description}
+                      </p>
+                    </div>
+                    {Array.isArray(selected.technologies) && selected.technologies.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {selected.technologies.slice(0, 3).map((tech) => (
+                          <Chip key={tech}>{tech}</Chip>
+                        ))}
+                      </div>
+                    ) : null}
+                    <UniverseButton
+                      href={`/projects/${selected.id}`}
+                      className="w-full"
+                    >
+                      Explore Project
+                      <span aria-hidden="true">→</span>
+                    </UniverseButton>
+                  </motion.article>
+                ) : null}
+              </AnimatePresence>
+
+              {/* All Galaxy Worlds — every world except the featured one */}
+              <section className="flex flex-col gap-4">
+                <span className="font-label text-label-md text-universe-secondary">
+                  All Galaxy Worlds
+                </span>
+                {others.map((project) => (
+                  <article
+                    key={project.id}
+                    className="flex flex-col gap-3 rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-5"
+                  >
+                    <ProjectVisual
+                      project={project}
+                      src={firstScreenshotSrc(project, "desktop")}
+                      variant="desktop"
+                      onExpand={() => openLightbox(project, "desktop")}
+                    />
+                    <h3 className="font-headline text-headline-md text-universe-on-surface">
+                      {project.title}
+                    </h3>
+                    <p className="font-body text-body-sm text-universe-on-surface-variant">
+                      {project.description}
+                    </p>
+                    <Link
+                      href={`/projects/${project.id}`}
+                      className="inline-flex min-h-[44px] items-center gap-2 pt-1 font-label text-label-md text-universe-primary transition-colors duration-state-change ease-state-change hover:text-universe-on-surface"
+                    >
+                      Explore World
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </article>
+                ))}
+              </section>
+            </div>
           </>
         )}
       </div>
+
+      <ScreenshotLightbox item={lightbox} onClose={() => setLightbox(null)} />
     </CelestialBackground>
   );
 }

@@ -208,3 +208,20 @@ export function resolvePlanetHues(projects) {
 export function orbitLabel(index) {
   return `Orbit ${String(index + 1).padStart(2, "0")}`;
 }
+
+/**
+ * Display label for a project's stored category id, looked up in the
+ * dashboard-managed categories list (e.g. "fullstack" -> "Full Stack").
+ * Returns null when the category is unknown or the list has no match —
+ * the caller omits the label rather than inventing one.
+ */
+export function categoryLabel(project, categories) {
+  const id = project?.category;
+  if (typeof id !== "string" || id.trim() === "") return null;
+  const match = (Array.isArray(categories) ? categories : []).find(
+    (c) => c && c.id === id
+  );
+  return typeof match?.label === "string" && match.label.trim() !== ""
+    ? match.label
+    : null;
+}

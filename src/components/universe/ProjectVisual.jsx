@@ -25,6 +25,13 @@ import IllustrativePreview from "./IllustrativePreview";
  * @param {"desktop" | "mobile"} [props.variant="desktop"]
  * @param {string} [props.caption] — e.g. "Desktop Interface" / "Mobile"
  * @param {string} [props.className]
+ * @param {"aspect" | "fixed"} [props.sizing="aspect"] — "fixed" renders
+ *   desktop and mobile in the SAME fixed-height frame (h-60) so the two
+ *   previews sit side by side with balanced proportions and aligned
+ *   captions; "aspect" keeps the per-device aspect boxes (16/10 desktop,
+ *   9/16 mobile) used by the gallery.
+ * @param {function} [props.onExpand] — when provided, the preview becomes
+ *   a button that opens the lightbox; omitted for non-expandable uses.
  */
 export default function ProjectVisual({
   project,
@@ -33,6 +40,8 @@ export default function ProjectVisual({
   variant = "desktop",
   caption,
   className = "",
+  sizing = "aspect",
+  onExpand,
 }) {
   const [failed, setFailed] = useState(false);
   const imgRef = useRef(null);
@@ -57,26 +66,58 @@ export default function ProjectVisual({
         variant={variant}
         caption={caption}
         className={className}
+        sizing={sizing}
+        onExpand={onExpand}
       />
     );
   }
 
+  const frameClass =
+    sizing === "fixed"
+      ? "h-60 w-full"
+      : isMobile
+        ? "mx-auto aspect-[9/16] w-full max-w-[220px]"
+        : "aspect-[16/10] w-full";
+
+  const frame = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt || `${project?.title ?? "Project"} — ${label.toLowerCase()}`}
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover object-top"
+      />
+      {onExpand ? (
+        <span
+          aria-hidden="true"
+          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-universe-outline-variant bg-universe-surface-container-lowest/80 text-base leading-none text-universe-on-surface"
+        >
+          ⤢
+        </span>
+      ) : null}
+    </>
+  );
+
   return (
     <figure className={className}>
-      <div
-        className={`overflow-hidden rounded-xl border border-universe-outline-variant bg-universe-surface-container-low ${
-          isMobile ? "mx-auto aspect-[9/16] w-full max-w-[220px]" : "aspect-[16/10] w-full"
-        }`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          ref={imgRef}
-          src={src}
-          alt={alt || `${project?.title ?? "Project"} — ${label.toLowerCase()}`}
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover object-top"
-        />
-      </div>
+      {onExpand ? (
+        <button
+          type="button"
+          onClick={onExpand}
+          aria-label={`Expand ${project?.title ?? "project"} ${label.toLowerCase()} preview`}
+          className={`relative block cursor-zoom-in overflow-hidden rounded-xl border border-universe-outline-variant bg-universe-surface-container-low transition-colors duration-state-change ease-state-change hover:border-universe-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-universe-primary ${frameClass}`}
+        >
+          {frame}
+        </button>
+      ) : (
+        <div
+          className={`relative overflow-hidden rounded-xl border border-universe-outline-variant bg-universe-surface-container-low ${frameClass}`}
+        >
+          {frame}
+        </div>
+      )}
       <figcaption className="mt-2 flex flex-wrap items-baseline gap-x-2 font-label text-label-md text-universe-on-surface-variant">
         <span>{label}</span>
         <span className="text-universe-primary">Real screenshot</span>

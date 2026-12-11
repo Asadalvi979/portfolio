@@ -21,6 +21,10 @@ import { useRef } from "react";
  */
 export default function Tabs({ tabs, activeId, onChange, ariaLabel = "Sections" }) {
   const listRef = useRef(null);
+  // When no tab is active (e.g. the caller is showing a non-tab panel
+  // such as the plain list), the first tab stays in the tab order so
+  // keyboard users can still reach the tab group.
+  const hasActive = tabs.some((tab) => tab.id === activeId);
 
   const focusTab = (index) => {
     const buttons = listRef.current?.querySelectorAll('[role="tab"]');
@@ -67,7 +71,7 @@ export default function Tabs({ tabs, activeId, onChange, ariaLabel = "Sections" 
             id={`tab-${tab.id}`}
             aria-selected={active}
             aria-controls={tab.panelId}
-            tabIndex={active ? 0 : -1}
+            tabIndex={active || (!hasActive && index === 0) ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
