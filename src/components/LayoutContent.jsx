@@ -6,6 +6,7 @@ import UniverseNav from "@/components/universe/UniverseNav";
 import UniverseFooter from "@/components/universe/UniverseFooter";
 import CustomCursor from "@/components/CustomCursor";
 import { MOTION, useReducedMotion } from "@/lib/universe-motion";
+import { MotionProvider } from "@/components/universe/motion/MotionProvider";
 
 // Stage 2: the shared Digital Universe chrome (UniverseNav + UniverseFooter)
 // renders on every page except the auth/admin routes, which keep rendering
@@ -30,7 +31,7 @@ export default function LayoutContent({ children, chrome }) {
   const hasJournal = chrome?.hasJournal ?? false;
 
   return (
-    <>
+    <MotionProvider>
       {!isDashboard && <CustomCursor />}
       {!isDashboard && <UniverseNav hasJournal={hasJournal} />}
       <main className="min-h-screen">
@@ -61,6 +62,6 @@ export default function LayoutContent({ children, chrome }) {
         </motion.div>
       </main>
       {!isDashboard && <UniverseFooter />}
-    </>
+    </MotionProvider>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion as useFramerReducedMotion } from "framer-motion";
 
 /**
@@ -17,12 +17,52 @@ export const MOTION = {
   orbitalDrift: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
   /** Stagger step between siblings in a reveal group (ms). */
   staggerStep: 0.06,
+  /**
+   * Stage A (Premium Cinematic Motion Upgrade) — full timing-token set.
+   * Ranges come from the upgrade brief; the default inside each range is
+   * the value later stages should use unless a component documents a
+   * reason to pick another point in the range. All easings are gentle
+   * ease-outs / soft springs — no bounce, no overshoot.
+   */
+  /** Hover feedback: 150–250ms. */
+  hover: { duration: 0.2, ease: "easeOut" },
+  /** Selection state change (e.g. a destination is chosen): 300–450ms. */
+  selection: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
+  /** Masked screenshot reveal: 450–700ms. */
+  screenshotReveal: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+  /** Destination (page) transition: 500–800ms, camera-like. */
+  destination: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+  /** Entrance choreography: ~1s. Content is interactive from the first
+      frame — the choreography is a settle, never a gate. */
+  entrance: { duration: 1, ease: [0.22, 1, 0.36, 1] },
+  /**
+   * Ambient loops, in seconds. Slow enough to be felt, not watched:
+   * planet rotation 30–90s, nebula drift 60–120s, starfield drift 60–120s.
+   * Existing CSS values (nebula 48s, starfield 90s, orbit dots 120s) sit
+   * inside these ranges and are left as-is.
+   */
+  ambient: { planetRotation: 60, nebulaDrift: 90, starfieldDrift: 90 },
 };
+
+/**
+ * EASE_CINEMATIC — the one shared easing for the cinematic upgrade:
+ * cubic-bezier(0.22, 1, 0.36, 1). Proven in the V2-B reference (vanilla CSS
+ * + JS, no animation library) and already the orbital-drift curve here, so
+ * the whole site now speaks one easing language. Framer-motion array form;
+ * EASE_CINEMATIC_CSS is the same curve for plain CSS transitions.
+ */
+export const EASE_CINEMATIC = [0.22, 1, 0.36, 1];
+export const EASE_CINEMATIC_CSS = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export const MOTION_CSS = {
   stateChange: "150ms ease-out",
   surfaceEnter: "320ms cubic-bezier(0.2, 0, 0, 1)",
   orbitalDrift: "600ms cubic-bezier(0.22, 1, 0.36, 1)",
+  hover: "200ms ease-out",
+  selection: "380ms cubic-bezier(0.22, 1, 0.36, 1)",
+  screenshotReveal: "600ms cubic-bezier(0.22, 1, 0.36, 1)",
+  destination: "650ms cubic-bezier(0.22, 1, 0.36, 1)",
+  entrance: "1000ms cubic-bezier(0.22, 1, 0.36, 1)",
 };
 
 /**
@@ -221,4 +261,73 @@ export function Reveal({
       {children}
     </motion.div>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Stage A — visibility helpers (Premium Cinematic Motion Upgrade).    */
+/*                                                                     */
+/* Decorative animation must stop costing frames when nobody can see   */
+/* it: when the tab is hidden, or when the element has scrolled off-    */
+/* screen. Both hooks are SSR-safe — they start from the visible        */
+/* default and only update inside useEffect, so server and first        */
+/* client render are identical (no hydration mismatch).                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * useTabVisible — true while the document tab is visible. Listens to
+ * `visibilitychange`; starts true (the visible default) and flips to
+ * false when the tab is hidden so ambient loops can pause.
+ */
+export function useTabVisible() {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const onChange = () => setVisible(!document.hidden);
+    setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, []);
+
+  return visible;
+}
+
+/**
+ * useElementVisible — IntersectionObserver hook. Returns `[ref, visible]`.
+ * `visible` flips true the first time the element crosses `threshold`
+ * (default 0.12, the V2-B reveal threshold) and stays true when `once`
+ * is true (default). Pass `once: false` for enter/leave tracking, e.g.
+ * to pause an ambient animation while its section is off-screen.
+ * The ref callback form avoids a stale-ref closure: attach the returned
+ * ref to the element.
+ */
+export function useElementVisible({ threshold = 0.12, once = true } = {}) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      // No observer (very old browser / test env): treat as visible so
+      // content never depends on the observer having run.
+      setVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setVisible(true);
+          if (once) observer.disconnect();
+        } else if (!once) {
+          setVisible(false);
+        }
+      },
+      { threshold },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [threshold, once]);
+
+  return [ref, visible];
 }

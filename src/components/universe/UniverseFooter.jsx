@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AmbientMotionToggle } from "./motion/MotionProvider";
 
 /**
  * UniverseFooter — the shared Digital Universe footer, slim one-row form
@@ -37,6 +38,13 @@ export default function UniverseFooter() {
           >
             Résumé
           </Link>
+          {/*
+            Stage A: the ambient-motion pause control, placed discreetly
+            among the footer links in the same quiet style. It freezes /
+            resumes decorative motion (stars, nebula, orbital drift) and
+            hides itself when the OS prefers reduced motion.
+          */}
+          <AmbientMotionToggle />
         </nav>
       </div>
     </footer>

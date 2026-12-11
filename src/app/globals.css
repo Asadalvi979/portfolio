@@ -94,6 +94,11 @@
   --motion-state-change: 150ms ease-out;
   --motion-surface-enter: 320ms cubic-bezier(0.2, 0, 0, 1);
   --motion-orbital-drift: 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Stage A: the one shared cinematic easing for the motion upgrade —
+     cubic-bezier(0.22, 1, 0.36, 1), proven in the V2-B reference. */
+  --motion-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-destination: 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-screenshot-reveal: 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -307,6 +312,25 @@
     }
   }
 
+  /* Slow ambient spin for planet discs — one full rotation per
+     --ambient-spin-duration (default 60s, inside the 30–90s token range).
+     Transform-only, linear; later stages apply it to procedural planet
+     textures so the worlds turn almost imperceptibly. Frozen by the
+     pause control (see below) and removed under reduced motion. */
+  .animate-ambient-spin {
+    animation: ambientSpin var(--ambient-spin-duration, 60s) linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes ambientSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
 }
 
 .lenis.lenis-smooth {
@@ -315,6 +339,21 @@
 
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;
+}
+
+/*
+ * Ambient-motion pause (Stage A) — the visitor's pause choice, set as
+ * `data-motion-paused="true"` on <html> by MotionProvider. Freezing with
+ * `animation-play-state: paused` (not `animation: none`) means resuming
+ * continues from the same frame instead of restarting the loop from zero.
+ * Reduced motion below still removes the animations outright.
+ */
+[data-motion-paused="true"] .animate-nebula-drift,
+[data-motion-paused="true"] .animate-starfield-drift,
+[data-motion-paused="true"] .animate-orbit-slow,
+[data-motion-paused="true"] .animate-twinkle,
+[data-motion-paused="true"] .animate-ambient-spin {
+  animation-play-state: paused !important;
 }
 
 /*
@@ -346,6 +385,7 @@
   .animate-nebula-drift,
   .animate-starfield-drift,
   .animate-orbit-slow,
+  .animate-ambient-spin,
   .animate-orbital-drift,
   .animate-surface-enter {
     animation: none !important;
