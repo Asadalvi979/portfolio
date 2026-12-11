@@ -72,7 +72,7 @@ export default function ResumeClient({ skillData, educationData, experienceData,
             {/* Skills */}
             <ResumeSection icon={FiCode} title="Skills" delay={0.2}>
               <div className="p-6 rounded-2xl bg-white dark:bg-dark-100 border border-light-200 dark:border-dark-200/50">
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {skillData.map((skill, i) => (
                     <SkillBar
                       key={skill.name}

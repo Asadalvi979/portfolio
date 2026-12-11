@@ -7,11 +7,9 @@
  * that exists in `src/app`:
  *
  *   /            The Origin        /projects    Project Galaxy
- *   /skills      Skill Constellation (new minimal route, Stage 2; the full
- *                constellation screen is a later stage's work)
- *   /experience  The Journey       /about       Personal World
- *   /contact     The Signal        /blog        The Journal (conditional)
- *   /resume      Résumé
+ *   /skills      Skill Constellation /experience  The Journey
+ *   /about       Personal World     /contact     The Signal
+ *   /blog        The Journal (conditional)  /resume      Résumé
  *
  * Journal rule: `/blog` is appended ONLY when `hasJournal` is true (see
  * `src/lib/journal.js` — published-post count from posts.json). At 0
@@ -150,23 +148,23 @@ export function getUniverseDestinations({ hasJournal = false, projectTitles = []
 }
 
 /**
- * Desktop / mobile nav links. The screens show
- * Origin · Projects · Skills · Journey · About · Journal · Contact; Stage 2
- * follows the brief's nav set instead: Skills lives in the UniverseMap
- * only (its full screen is a later stage), and Journal is conditional.
+ * Desktop / mobile nav links. Stitch order:
+ * Origin · Projects · Skills · Journey · About · Journal · Contact.
+ * Journal appears only when `hasJournal` is true (see src/lib/journal.js).
  * The first link is labelled "Origin" (the screens' word for Home).
  */
 export function getNavLinks({ hasJournal = false } = {}) {
   const links = [
     { key: "origin", label: "Origin", href: "/" },
     { key: "projects", label: "Projects", href: "/projects" },
-    { key: "about", label: "About", href: "/about" },
+    { key: "skills", label: "Skills", href: "/skills" },
     { key: "journey", label: "Journey", href: "/experience" },
+    { key: "about", label: "About", href: "/about" },
     { key: "contact", label: "Contact", href: "/contact" },
   ];
   if (hasJournal) {
-    // Journal sits before Contact, matching the screens' order.
-    links.splice(4, 0, { key: "journal", label: "Journal", href: "/blog" });
+    // Journal sits between About and Contact, matching the screens' order.
+    links.splice(5, 0, { key: "journal", label: "Journal", href: "/blog" });
   }
   return links;
 }

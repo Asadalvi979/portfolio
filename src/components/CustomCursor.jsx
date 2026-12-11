@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 export default function CustomCursor() {
   const cursorRef = useRef(null);
   const followerRef = useRef(null);
+  // Hidden until the first mouse move: both rings start at (0, 0) and
+  // would otherwise sit visibly in the top-left corner on first paint
+  // (seen in every screenshot before any pointer movement).
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const cursor = cursorRef.current;
@@ -27,6 +31,7 @@ export default function CustomCursor() {
     const onMouseMove = (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
+      setVisible(true);
       if (Math.abs(mouseX - lastX) > 1 || Math.abs(mouseY - lastY) > 1) {
         lastX = mouseX;
         lastY = mouseY;
@@ -46,13 +51,13 @@ export default function CustomCursor() {
 
     const handleMouseEnter = () => {
       cursor.style.transform = `translate(${mouseX}px, ${mouseY}px) scale(1.5)`;
-      cursor.style.borderColor = "#3B82F6";
-      cursor.style.backgroundColor = "rgba(59, 130, 246, 0.1)";
+      cursor.style.borderColor = "#F5D592";
+      cursor.style.backgroundColor = "rgba(245, 213, 146, 0.1)";
     };
 
     const handleMouseLeave = () => {
       cursor.style.transform = `translate(${mouseX}px, ${mouseY}px) scale(1)`;
-      cursor.style.borderColor = "#3B82F6";
+      cursor.style.borderColor = "#F5D592";
       cursor.style.backgroundColor = "transparent";
     };
 
@@ -79,21 +84,24 @@ export default function CustomCursor() {
     <>
       <div
         ref={cursorRef}
-        className="fixed top-0 left-0 w-4 h-4 bg-accent rounded-full pointer-events-none z-[9999] mix-blend-difference hidden lg:block"
+        className="fixed top-0 left-0 w-4 h-4 rounded-full pointer-events-none z-[9999] mix-blend-difference hidden lg:block"
         style={{
           transform: "translate(-50%, -50%)",
           willChange: "transform",
-          transition: "transform 0.1s ease, border-color 0.3s ease, background-color 0.3s ease",
-          border: "2px solid #3B82F6",
+          transition: "transform 0.1s ease, border-color 0.3s ease, background-color 0.3s ease, opacity 0.2s ease",
+          border: "2px solid #F5D592",
+          backgroundColor: "#F5D592",
+          opacity: visible ? 1 : 0,
         }}
       />
       <div
         ref={followerRef}
-        className="fixed top-0 left-0 w-8 h-8 rounded-full pointer-events-none z-[9998] border border-accent/30 hidden lg:block"
+        className="fixed top-0 left-0 w-8 h-8 rounded-full pointer-events-none z-[9998] border border-universe-primary/30 hidden lg:block"
         style={{
           transform: "translate(-50%, -50%)",
           willChange: "transform",
-          transition: "border-color 0.3s ease",
+          transition: "border-color 0.3s ease, opacity 0.2s ease",
+          opacity: visible ? 1 : 0,
         }}
       />
     </>
