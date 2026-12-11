@@ -95,7 +95,7 @@ export default function ContactClient({ profile, socials }) {
       variant="section"
       className="bg-universe-surface-container-lowest"
     >
-      <div className="universe-container py-12 md:py-16">
+      <div className="universe-container py-12 md:py-16 xl:py-20">
         {/*
           Signal entrance — channel-by-channel (Stage 7): the heading
           sweeps in, the form rises after it, and each contact channel
@@ -107,6 +107,7 @@ export default function ContactClient({ profile, socials }) {
             <SectionHeading
               eyebrow="Destination 05 · The Signal"
               title="Send a Signal Across the Universe"
+              level="h1"
               description="Open to software engineering internships, full-stack collaborations, and thoughtful conversations about building on the web."
             />
           </Reveal>

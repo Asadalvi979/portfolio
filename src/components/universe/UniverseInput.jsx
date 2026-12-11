@@ -21,13 +21,13 @@ const FIELD_BASE =
 const FIELD_ERROR = "border-universe-error focus:border-universe-error focus:ring-universe-error";
 const FIELD_DEFAULT = "border-universe-outline-variant";
 
-function FieldShell({ id, label, hint, error, required, children }) {
+function FieldShell({ id, label, hint, error, required, hideRequiredMark = false, children }) {
   return (
     <div className="flex flex-col gap-2">
       {label ? (
         <label htmlFor={id} className="font-label text-label-md text-universe-on-surface-variant">
           {label}
-          {required ? <span aria-hidden="true" className="text-universe-primary"> *</span> : null}
+          {required && !hideRequiredMark ? <span aria-hidden="true" className="text-universe-primary"> *</span> : null}
         </label>
       ) : null}
       {children}
@@ -45,7 +45,7 @@ function FieldShell({ id, label, hint, error, required, children }) {
 }
 
 export const UniverseInput = forwardRef(function UniverseInput(
-  { id, label, hint, error, icon, required, className = "", ...rest },
+  { id, label, hint, error, icon, required, hideRequiredMark = false, className = "", ...rest },
   ref,
 ) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -64,7 +64,7 @@ export const UniverseInput = forwardRef(function UniverseInput(
   );
 
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required} hideRequiredMark={hideRequiredMark}>
       {icon ? (
         <div className="relative flex items-center">
           <span
@@ -83,12 +83,12 @@ export const UniverseInput = forwardRef(function UniverseInput(
 });
 
 export const UniverseTextarea = forwardRef(function UniverseTextarea(
-  { id, label, hint, error, required, rows = 5, className = "", ...rest },
+  { id, label, hint, error, required, hideRequiredMark = false, rows = 5, className = "", ...rest },
   ref,
 ) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required} hideRequiredMark={hideRequiredMark}>
       <textarea
         ref={ref}
         id={id}

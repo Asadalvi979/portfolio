@@ -150,15 +150,21 @@ function OrbitalField({ className = "" }) {
         strokeOpacity="0.25"
         strokeWidth="1"
       />
-      {/* Star dots on the orbits (deterministic positions). */}
+      {/* Star dots on the orbits (deterministic positions). The two dots
+          on the inner gold circle ride their orbit: the group rotates
+          once every 120s (transform-only `.animate-orbit-slow`, removed
+          under reduced motion) so the field has gentle orbital motion
+          while the ellipses themselves stay fixed. */}
       <circle cx="592" cy="70" r="2.5" fill="#F5D592" />
       <circle cx="1014" cy="212" r="2" fill="#9FCAFE" />
       <circle cx="170" cy="468" r="2" fill="#CED7FF" />
       <circle cx="318" cy="203" r="2" fill="#F5D592" />
       <circle cx="866" cy="477" r="2" fill="#9FCAFE" />
       <circle cx="592" cy="195" r="1.8" fill="#D8B979" />
-      <circle cx="740" cy="340" r="1.8" fill="#CED7FF" />
-      <circle cx="444" cy="340" r="1.8" fill="#F5D592" />
+      <g className="animate-orbit-slow">
+        <circle cx="740" cy="340" r="1.8" fill="#CED7FF" />
+        <circle cx="444" cy="340" r="1.8" fill="#F5D592" />
+      </g>
     </svg>
   );
 }
@@ -265,12 +271,15 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [], ch
                 }`}
               >
                 {/* Planet disc — CSS gradient orb, not a Stitch image.
-                    Hidden on desktop for the Contact pill. */}
+                    Hidden on desktop for the Contact pill. The disc
+                    lifts slightly on hover and grows when selected, so
+                    selection feedback is visible on the planet itself,
+                    not just the card border (150ms state-change token). */}
                 <span
                   aria-hidden="true"
-                  className={`flex shrink-0 items-center justify-center rounded-full border bg-gradient-to-br ${accent.orb} ${
+                  className={`flex shrink-0 items-center justify-center rounded-full border bg-gradient-to-br transition-transform duration-state-change ease-state-change ${accent.orb} ${
                     destination.featured ? "h-14 w-14" : "h-12 w-12"
-                  } ${isPill ? "lg:hidden" : ""}`}
+                  } ${isSelected ? "scale-110" : "group-hover:scale-105"} ${isPill ? "lg:hidden" : ""}`}
                 >
                   <NodeIcon
                     nodeKey={destination.key}

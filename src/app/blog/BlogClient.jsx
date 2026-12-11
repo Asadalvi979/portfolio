@@ -53,20 +53,32 @@ export default function BlogClient({ posts }) {
       variant="section"
       className="bg-universe-surface-container-lowest"
     >
-      <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
+      <div className="universe-container flex flex-col gap-12 py-12 md:py-16 xl:py-20">
         {/*
           Journal entrance — essay-line reveal (Stage 7): the heading
           sweeps in, then the featured essay's lines reveal in reading
           order (meta, title, description, footer) and the archive index
           lines follow one by one. Reduced motion: all static.
         */}
-        <Reveal variant="sweep">
-          <SectionHeading
-            eyebrow="Destination 06 · The Journal"
-            title="Field Notes from the Cosmos"
-            description="Editorial writing on software engineering, full-stack architecture, and lessons learned while building CampNect."
-          />
-        </Reveal>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Reveal variant="sweep">
+            <SectionHeading
+              eyebrow="Destination 06 · The Journal"
+              title="Field Notes from the Cosmos"
+              level="h1"
+              description="Editorial writing on software engineering, full-stack architecture, and lessons learned while building CampNect."
+            />
+          </Reveal>
+          {/*
+            Stitch's visibility pill: the Journal only ever shows
+            published articles, so the page states that plainly — at 0
+            posts it explains the honest empty state below, and once
+            posts exist it stays as the page's standing note.
+          */}
+          <span className="rounded-full bg-universe-secondary-container/40 px-4 py-2 font-label text-label-md text-universe-secondary">
+            Visible when published articles exist
+          </span>
+        </div>
 
         {published.length === 0 ? (
           <EmptyState

@@ -122,7 +122,7 @@ export default function ProjectsClient({ projectsData, categories }) {
 
   return (
     <CelestialBackground variant="galaxy" className="bg-universe-surface-container-lowest">
-      <div className="universe-container flex flex-col gap-10 py-12 md:py-16">
+      <div className="universe-container flex flex-col gap-10 py-12 md:py-16 xl:py-20">
         {/*
           Galaxy entrance — orbital sweep-in (Stage 7): the heading sweeps
           in from the left over 600ms (orbital-drift token), and each planet
@@ -135,6 +135,7 @@ export default function ProjectsClient({ projectsData, categories }) {
             <SectionHeading
               eyebrow="Destination 01 · Project Galaxy"
               title="Worlds Built in Code"
+              level="h1"
               description="Select a planet in orbit to inspect its application preview, or switch to the visual gallery to browse every project side by side."
             />
           </Reveal>
@@ -175,9 +176,31 @@ export default function ProjectsClient({ projectsData, categories }) {
           />
         ) : (
           <>
+            {/* ---------- Galaxy Map / Visual Gallery / Plain List ----------
+              Coordinated switching (Stage 4): the three desktop panels
+              share ONE AnimatePresence (mode="wait") so a tab change
+              travels — the outgoing panel settles out in 150ms and the
+              incoming one rises in over 320ms (surface-enter token),
+              instead of the two swapping instantly. Reduced motion:
+              instant, no movement. The mobile composition below is
+              outside this switch and never unmounts. */}
+            <AnimatePresence mode="wait">
             {/* ---------- Galaxy Map (desktop) ---------- */}
             {mode === "map" && (
-              <div
+              <motion.div
+                key="map"
+                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={
+                  reducedMotion
+                    ? undefined
+                    : { opacity: 0, transition: { duration: MOTION.stateChange.duration, ease: MOTION.stateChange.ease } }
+                }
+                transition={
+                  reducedMotion
+                    ? { duration: 0 }
+                    : { duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }
+                }
                 role="tabpanel"
                 id="panel-galaxy-map"
                 aria-labelledby="tab-map"
@@ -211,7 +234,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                             onClick={() => setSelectedId(project.id)}
                             aria-pressed={isSelected}
                             aria-label={`${project.title}, ${orbitLabel(index)}${isSelected ? ", selected" : ""}`}
-                            className={`flex min-h-[64px] w-full items-center gap-4 rounded-xl border p-3 text-left transition-colors duration-state-change ease-state-change ${
+                            className={`group flex min-h-[64px] w-full items-center gap-4 rounded-xl border p-3 text-left transition-colors duration-state-change ease-state-change ${
                               isSelected
                                 ? "border-universe-primary/60 bg-universe-surface-container"
                                 : "border-universe-outline-variant bg-universe-surface-container-low hover:border-universe-primary/50"
@@ -300,10 +323,10 @@ export default function ProjectsClient({ projectsData, categories }) {
                         </div>
                         {/*
                           Balanced previews: both frames share one fixed
-                          height (h-60) and align at the top, so the
-                          captions line up and no large unused area
-                          remains beside either shot. Click either shot
-                          to inspect it in the lightbox.
+                          height (h-64, the Stitch preview height) and
+                          align at the top, so the captions line up and no
+                          large unused area remains beside either shot.
+                          Click either shot to inspect it in the lightbox.
                         */}
                         <div className="grid grid-cols-12 items-start gap-4">
                           <ProjectVisual
@@ -359,12 +382,25 @@ export default function ProjectsClient({ projectsData, categories }) {
                     ) : null}
                   </AnimatePresence>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {/* ---------- Visual Gallery (desktop) ---------- */}
             {mode === "gallery" && (
-              <div
+              <motion.div
+                key="gallery"
+                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={
+                  reducedMotion
+                    ? undefined
+                    : { opacity: 0, transition: { duration: MOTION.stateChange.duration, ease: MOTION.stateChange.ease } }
+                }
+                transition={
+                  reducedMotion
+                    ? { duration: 0 }
+                    : { duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }
+                }
                 role="tabpanel"
                 id="panel-visual-gallery"
                 aria-labelledby="tab-gallery"
@@ -389,6 +425,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                         project={project}
                         src={firstScreenshotSrc(project, "desktop")}
                         variant="desktop"
+                        sizing="fixed-sm"
                         onExpand={() => openLightbox(project, "desktop")}
                       />
                       <div className="flex items-center justify-between gap-3">
@@ -423,12 +460,25 @@ export default function ProjectsClient({ projectsData, categories }) {
                     </motion.article>
                   );
                 })}
-              </div>
+              </motion.div>
             )}
 
             {/* ---------- Plain List (desktop, via the text link) ---------- */}
             {mode === "list" && (
-              <div
+              <motion.div
+                key="list"
+                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={
+                  reducedMotion
+                    ? undefined
+                    : { opacity: 0, transition: { duration: MOTION.stateChange.duration, ease: MOTION.stateChange.ease } }
+                }
+                transition={
+                  reducedMotion
+                    ? { duration: 0 }
+                    : { duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }
+                }
                 role="tabpanel"
                 id="panel-plain-list"
                 aria-labelledby="tab-map"
@@ -480,8 +530,9 @@ export default function ProjectsClient({ projectsData, categories }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
 
             {/* ---------- Mobile Galaxy (Stitch mobile composition) ---------- */}
             <div className="relative z-10 flex flex-col gap-6 lg:hidden">

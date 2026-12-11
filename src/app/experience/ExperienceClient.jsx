@@ -21,6 +21,22 @@ import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
  * no records is hidden, never rendered as a placeholder. No dates,
  * employers, achievements, or "Confirmed" badges are invented — a field
  * renders only when the stored record carries it.
+ *
+ * Stitch detail, restored from the stored records themselves:
+ * - Eyebrow suffixes ("· Industry Internship", "· Undergraduate Degree",
+ *   "· Independent & University Projects") are derived from the record's
+ *   own position / title / institution text — the words come from data
+ *   he entered, never from Stitch copy.
+ * - "Confirmed" marks an experience record: a real employment record in
+ *   his own dashboard is a confirmed milestone, not a claim about an
+ *   external verifier. It renders only for experience-kind milestones.
+ * - Tag chips are keyword-derived from the record's own description
+ *   ("frontend and backend" → Frontend & Backend, "optimised databases"
+ *   → Database Optimization, "deployment" → Deployment) and render only
+ *   when the description actually contains the words.
+ * - Filter pills are Stitch's three: All Milestones / Education /
+ *   Experience. Certifications have no pill — they keep their dashed
+ *   orbit card under "All Milestones".
  */
 
 function firstYear(value) {
@@ -38,8 +54,58 @@ const FILTERS = [
   { id: "all", label: "All Milestones" },
   { id: "education", label: "Education" },
   { id: "experience", label: "Experience" },
-  { id: "certifications", label: "Certifications" },
 ];
+
+/**
+ * detailEyebrow(kind, record) — the Stitch kind-detail eyebrow, derived
+ * ONLY from the stored record's own words:
+ * - an experience whose position names an internship → "Experience ·
+ *   Industry Internship";
+ * - an education record whose title names a BS/Bachelor degree → "Education
+ *   · Undergraduate Degree";
+ * - an education record whose institution names university projects →
+ *   "Engineering · Independent & University Projects" (Stitch's wording
+ *   for exactly this kind of record);
+ * - anything else → the bare kind label.
+ */
+function detailEyebrow(kind, record) {
+  if (kind === "experience") {
+    if (/intern/i.test(record?.position ?? "")) return "Experience · Industry Internship";
+    return "Experience";
+  }
+  if (kind === "education") {
+    if (/university projects/i.test(record?.institution ?? "")) {
+      return "Engineering · Independent & University Projects";
+    }
+    if (/\bBS\b|bachelor/i.test(record?.title ?? "")) {
+      return "Education · Undergraduate Degree";
+    }
+    return "Education";
+  }
+  return kind;
+}
+
+/**
+ * descriptionTags(description) — Stitch's milestone tag chips, derived
+ * ONLY from words the stored description actually contains. No tag is
+ * ever shown for a claim the record does not make.
+ */
+const TAG_RULES = [
+  { test: /front[- ]?end/i, needs: /back[- ]?end/i, label: "Frontend & Backend" },
+  { test: /database/i, label: "Database Optimization" },
+  { test: /deploy/i, label: "Deployment" },
+];
+
+function descriptionTags(description) {
+  const text = typeof description === "string" ? description : "";
+  const tags = [];
+  for (const rule of TAG_RULES) {
+    if (!rule.test.test(text)) continue;
+    if (rule.needs && !rule.needs.test(text)) continue;
+    tags.push(rule.label);
+  }
+  return tags;
+}
 
 export default function ExperienceClient({ experienceData, educationData, certificationData }) {
   const experience = useMemo(
@@ -62,10 +128,9 @@ export default function ExperienceClient({ experienceData, educationData, certif
         if (filter.id === "all") return true;
         if (filter.id === "education") return education.length > 0;
         if (filter.id === "experience") return experience.length > 0;
-        if (filter.id === "certifications") return certifications.length > 0;
         return false;
       }),
-    [education.length, experience.length, certifications.length],
+    [education.length, experience.length],
   );
 
   const [filter, setFilter] = useState("all");
@@ -78,10 +143,14 @@ export default function ExperienceClient({ experienceData, educationData, certif
       items.push({
         kind: "experience",
         sortYear: firstYear(exp.period) || firstYear(exp.duration),
-        eyebrow: "Experience",
+        eyebrow: detailEyebrow("experience", exp),
         title: exp.position,
         meta: [exp.company, exp.period || exp.duration].filter(Boolean).join(" · "),
         description: exp.description || "",
+        // A stored experience record is a confirmed milestone; the badge
+        // marks the record's reality, not an external verification.
+        confirmed: true,
+        tags: descriptionTags(exp.description),
       });
     }
     for (const edu of education) {
@@ -89,10 +158,12 @@ export default function ExperienceClient({ experienceData, educationData, certif
       items.push({
         kind: "education",
         sortYear: firstYear(edu.year),
-        eyebrow: "Education",
+        eyebrow: detailEyebrow("education", edu),
         title: edu.title,
         meta: [edu.institution, edu.year].filter(Boolean).join(" · "),
         description: edu.description || "",
+        confirmed: false,
+        tags: [],
       });
     }
     // Newest first; stable within a year (experience before education).
@@ -104,8 +175,7 @@ export default function ExperienceClient({ experienceData, educationData, certif
       ? milestones
       : milestones.filter((item) => item.kind === activeFilter);
   const showCertifications =
-    (activeFilter === "all" || activeFilter === "certifications") &&
-    certifications.length > 0;
+    activeFilter === "all" && certifications.length > 0;
   const isEmpty = milestones.length === 0 && certifications.length === 0;
 
   const itemMotion = reducedMotion
@@ -137,12 +207,13 @@ export default function ExperienceClient({ experienceData, educationData, certif
 
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
-      <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
+      <div className="universe-container flex flex-col gap-12 py-12 md:py-16 xl:py-20">
         <Reveal variant="sweep">
         <section className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading
             eyebrow="Destination 03 · The Journey"
             title="Orbital Timeline & Milestones"
+            level="h1"
             description="Education, hands-on engineering experience, and verified milestones — structured to grow as new chapters unfold."
           />
           {availableFilters.length > 1 ? (
@@ -193,7 +264,14 @@ export default function ExperienceClient({ experienceData, educationData, certif
                   >
                     <span className={`h-2.5 w-2.5 rounded-full ${style.fill}`} />
                   </span>
-                  <span className={`font-label text-label-md ${style.eyebrow}`}>{item.eyebrow}</span>
+                  <span className="flex flex-wrap items-center gap-3">
+                    <span className={`font-label text-label-md ${style.eyebrow}`}>{item.eyebrow}</span>
+                    {item.confirmed ? (
+                      <span className="rounded-full bg-universe-secondary-container/40 px-3 py-1 font-label text-label-sm text-universe-secondary">
+                        Confirmed
+                      </span>
+                    ) : null}
+                  </span>
                   <h2 className="font-headline text-headline-md text-universe-on-surface">{item.title}</h2>
                   {item.meta ? (
                     <p className="font-label text-label-md text-universe-on-surface-variant">{item.meta}</p>
@@ -202,6 +280,13 @@ export default function ExperienceClient({ experienceData, educationData, certif
                     <p className="max-w-3xl font-body text-body-md text-universe-on-surface-variant text-pretty">
                       {item.description}
                     </p>
+                  ) : null}
+                  {item.tags.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {item.tags.map((tag) => (
+                        <Chip key={tag}>{tag}</Chip>
+                      ))}
+                    </div>
                   ) : null}
                 </motion.article>
               );

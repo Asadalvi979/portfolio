@@ -14,9 +14,10 @@ import { planetHue } from "@/lib/project-links";
  * @param {"desktop" | "mobile"} [props.variant="desktop"]
  * @param {string} [props.caption] — e.g. "Desktop Interface" / "Mobile"
  * @param {string} [props.className]
- * @param {"aspect" | "fixed"} [props.sizing="aspect"] — see ProjectVisual;
- *   "fixed" uses the same h-60 frame for both devices so a real
- *   screenshot and its illustrative neighbour stay the same height.
+ * @param {"aspect" | "fixed" | "fixed-sm" | "cover"} [props.sizing="aspect"] — see ProjectVisual;
+ *   "fixed" (h-64) / "fixed-sm" (h-56) / "cover" (h-48 mobile, h-80
+ *   desktop) keep a real screenshot and its illustrative neighbour at
+ *   the same height in every pairing.
  * @param {function} [props.onExpand] — when provided, the preview becomes
  *   a button that opens the lightbox.
  */
@@ -27,10 +28,14 @@ export default function IllustrativePreview({ project, variant = "desktop", capt
 
   const frameClass =
     sizing === "fixed"
-      ? "h-60 w-full"
-      : isMobile
-        ? "mx-auto aspect-[9/16] w-full max-w-[220px]"
-        : "aspect-[16/10] w-full";
+      ? "h-64 w-full"
+      : sizing === "fixed-sm"
+        ? "h-56 w-full"
+        : sizing === "cover"
+          ? "h-48 w-full md:h-80"
+          : isMobile
+            ? "mx-auto aspect-[9/16] w-full max-w-[220px]"
+            : "aspect-[16/10] w-full";
 
   const body = (
     <>

@@ -133,7 +133,7 @@ export default function UniverseNav({ hasJournal = false }) {
             </span>
           </Link>
 
-          <nav aria-label="Primary destinations" className="hidden items-center gap-6 lg:flex">
+          <nav aria-label="Primary destinations" className="hidden items-center gap-6 xl:gap-8 lg:flex">
             {links.map((link) => {
               const active = isActive(pathname, link.href);
               return (

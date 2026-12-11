@@ -25,11 +25,14 @@ import IllustrativePreview from "./IllustrativePreview";
  * @param {"desktop" | "mobile"} [props.variant="desktop"]
  * @param {string} [props.caption] — e.g. "Desktop Interface" / "Mobile"
  * @param {string} [props.className]
- * @param {"aspect" | "fixed"} [props.sizing="aspect"] — "fixed" renders
- *   desktop and mobile in the SAME fixed-height frame (h-60) so the two
- *   previews sit side by side with balanced proportions and aligned
- *   captions; "aspect" keeps the per-device aspect boxes (16/10 desktop,
- *   9/16 mobile) used by the gallery.
+ * @param {"aspect" | "fixed" | "fixed-sm" | "cover"} [props.sizing="aspect"] — "fixed"
+ *   renders desktop and mobile in the SAME fixed-height frame (h-64, the
+ *   Stitch Galaxy Map preview height) so the two previews sit side by
+ *   side with balanced proportions and aligned captions; "fixed-sm" is
+ *   the same idea at h-56 (the Stitch Visual Gallery card height);
+ *   "cover" is the Stitch Project World cover/pair height (h-48 mobile,
+ *   h-80 desktop); "aspect" keeps the per-device aspect boxes (16/10
+ *   desktop, 9/16 mobile) used by the mobile featured card.
  * @param {function} [props.onExpand] — when provided, the preview becomes
  *   a button that opens the lightbox; omitted for non-expandable uses.
  */
@@ -74,10 +77,14 @@ export default function ProjectVisual({
 
   const frameClass =
     sizing === "fixed"
-      ? "h-60 w-full"
-      : isMobile
-        ? "mx-auto aspect-[9/16] w-full max-w-[220px]"
-        : "aspect-[16/10] w-full";
+      ? "h-64 w-full"
+      : sizing === "fixed-sm"
+        ? "h-56 w-full"
+        : sizing === "cover"
+          ? "h-48 w-full md:h-80"
+          : isMobile
+            ? "mx-auto aspect-[9/16] w-full max-w-[220px]"
+            : "aspect-[16/10] w-full";
 
   const frame = (
     <>

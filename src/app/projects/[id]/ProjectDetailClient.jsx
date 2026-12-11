@@ -11,17 +11,26 @@ import {
   ProjectVisual,
   ProjectLinkButtons,
 } from "@/components/universe";
-import { getSafeLiveUrl, getSafeSourceUrl, resolvePlanetHues } from "@/lib/project-links";
+import { categoryLabel, getSafeLiveUrl, getSafeSourceUrl, resolvePlanetHues } from "@/lib/project-links";
 import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 
 /**
- * ProjectDetailClient — Project World template (Stage 3).
+ * ProjectDetailClient — Project World template (Stage 4, fidelity round).
+ *
+ * The Stitch Project World composition, restored: a contextual header row
+ * (Return link left, "View Live Demo" gold pill right — only when the
+ * record carries a verified live URL), then ONE cinematic cover card —
+ * 40px planet emblem + "World 0X · <category>" eyebrow + 64px title +
+ * description + link CTAs on the left, the h-80 cover image on the right.
+ * Key Features (7 cols) sits beside Technology Stack (5 cols, Role &
+ * Context at its foot) when both exist; the Interface Gallery pairs the
+ * first desktop + mobile shots side by side (8/4, both h-80) per Stitch.
  *
  * One reusable template for EVERY project, from the CampNect screen's
- * structure: hero (planet emblem + title + description + safe links),
- * large cinematic cover, Problem / Solution, Core Capabilities (features),
- * Technology Stack, Role & Context, Interface Gallery (desktop + mobile),
- * related worlds, Return to Project Galaxy.
+ * structure. "View Live Demo" renders ONLY through the link allow-list:
+ * CampNect's stored Railway URL is stale (verified host is
+ * camp-nect.vercel.app), so no Live Demo pill renders for it until the
+ * dashboard record is corrected — the pill is never faked.
  *
  * OPTIONAL FIELDS — the current record shape has no problem/solution,
  * features or role data, so these render ONLY when present in the record
@@ -105,7 +114,7 @@ function FeatureCard({ feature, index }) {
   );
 }
 
-export default function ProjectDetailClient({ project, related = [], index = 0 }) {
+export default function ProjectDetailClient({ project, related = [], index = 0, categories = [] }) {
   const reducedMotion = useReducedMotion();
   const others = useMemo(
     () => (Array.isArray(related) ? related : []),
@@ -147,16 +156,26 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
   const mobileShots = shots.filter((s) => s.device === "mobile");
   const coverImage = isLocalPath(project.image) ? project.image : null;
   const hasSubProjects = Array.isArray(project.subProjects) && project.subProjects.length > 0;
+  const catLabel = categoryLabel(project, categories);
+  const liveUrl = getSafeLiveUrl(project);
+  const hasFeatures = features.length > 0;
+  const hasStack = Array.isArray(project.technologies) && project.technologies.length > 0;
+  const hasRoleContext = Boolean(project.role || project.context);
 
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
-      <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
-        {/* Back link */}
+      <div className="universe-container flex flex-col gap-12 py-12 md:py-16 xl:py-20">
+        {/*
+          Contextual header (Stitch): Return link left, "View Live Demo"
+          gold pill right — the pill renders ONLY when the record carries
+          a verified live URL (see getSafeLiveUrl; CampNect's stored
+          Railway URL is stale, so no pill renders for it today).
+        */}
         <motion.div
           initial={reducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }}
-          className="relative z-10"
+          className="relative z-10 flex flex-wrap items-center justify-between gap-4"
         >
           <Link
             href="/projects"
@@ -164,49 +183,65 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
           >
             <span aria-hidden="true">←</span> Return to Project Galaxy
           </Link>
+          {liveUrl ? (
+            <UniverseButton
+              variant="primary"
+              size="sm"
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Live Demo
+              <span aria-hidden="true">↗</span>
+            </UniverseButton>
+          ) : null}
         </motion.div>
 
         {/*
-          Project World entrance (Stage 7) — cover expand + facts stagger:
-          the hero rises in, the cinematic cover expands from scale 0.98
-          over 600ms, and each fact block (Problem/Solution, capabilities,
-          stack, role, gallery, related worlds) rises in as it scrolls
-          into view. Reduced motion: everything static.
+          Project World entrance (Stage 7) — the cover card expands from
+          scale 0.98 over 600ms, and each fact block (Problem/Solution,
+          capabilities, stack, role, gallery, related worlds) rises in as
+          it scrolls into view. Reduced motion: everything static.
         */}
-        <motion.header
-          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }}
-          className="relative z-10 flex flex-col gap-6"
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: MOTION.orbitalDrift.duration, ease: MOTION.orbitalDrift.ease, delay: reducedMotion ? 0 : 0.12 }}
+          className="relative z-10"
         >
-          <div className="flex items-start gap-5">
-            <PlanetEmblem project={project} size="lg" selected hue={planetHues.get(project)} />
-            <div className="min-w-0 pt-1">
-              <span className="font-label text-label-md text-universe-primary">
-                World {String((index ?? 0) + 1).padStart(2, "0")} · Project World
-              </span>
-              <h1 className="mt-2 font-display text-display-md-mobile text-universe-on-surface text-balance md:text-display-md">
-                {project.title}
-              </h1>
+          {/* Cinematic cover card (Stitch): text left, cover right. */}
+          <section
+            aria-label="Project cover"
+            className="rounded-3xl border border-universe-outline-variant bg-universe-surface-container-lowest p-6 md:p-8"
+          >
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+              <div className="flex flex-col gap-5 lg:col-span-6">
+                <div className="flex items-center gap-4">
+                  <PlanetEmblem project={project} size="cover" selected hue={planetHues.get(project)} />
+                  <span className="font-label text-label-md text-universe-primary">
+                    World {String((index ?? 0) + 1).padStart(2, "0")} · {catLabel ?? "Project World"}
+                  </span>
+                </div>
+                <h1 className="font-display text-display-lg-mobile text-universe-on-surface text-balance md:text-display-lg">
+                  {project.title}
+                </h1>
+                <p className="max-w-3xl font-body text-body-lg text-universe-on-surface-variant text-pretty">
+                  {project.description}
+                </p>
+                <ProjectLinkButtons project={project} />
+              </div>
+              <div className="lg:col-span-6">
+                <ProjectVisual
+                  project={project}
+                  src={coverImage}
+                  variant="desktop"
+                  caption="Application Cover"
+                  sizing="cover"
+                />
+              </div>
             </div>
-          </div>
-          <p className="max-w-3xl font-body text-body-lg text-universe-on-surface-variant text-pretty">
-            {project.description}
-          </p>
-          <ProjectLinkButtons project={project} />
-        </motion.header>
-
-        {/* Cinematic cover */}
-        <Reveal variant="expand" delay={0.12} className="relative z-10">
-          <section aria-label="Project cover">
-            <ProjectVisual
-              project={project}
-              src={coverImage}
-              variant="desktop"
-              caption="Application Cover"
-            />
           </section>
-        </Reveal>
+        </motion.div>
 
         {/* Problem / Solution — optional, render only when the data exists */}
         {project.problem || project.solution ? (
@@ -234,52 +269,100 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
           </Reveal>
         ) : null}
 
-        {/* Core Capabilities — optional */}
-        {features.length > 0 ? (
+        {/*
+          Key Features + Technology Stack — Stitch pairs them side by
+          side (7 cols features / 5 cols stack, Role & Context at the
+          stack card's foot) when both exist; when only one exists it
+          keeps the full-width section. All three render only from
+          stored record fields — nothing is invented.
+        */}
+        {hasFeatures && hasStack ? (
           <Reveal variant="rise" whileInView className="relative z-10">
-          <section aria-labelledby="features-title">
-            <span className="font-label text-label-md text-universe-primary">Core Capabilities</span>
-            <h2 id="features-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
-              Key Features
-            </h2>
-            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {features.map((feature, i) => (
-                <FeatureCard key={i} feature={feature} index={i} />
-              ))}
-            </div>
+          <section aria-label="Capabilities and technology" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <article className="rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8 lg:col-span-7">
+              <span className="font-label text-label-md text-universe-primary">Core Capabilities</span>
+              <h2 className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
+                Key Features
+              </h2>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {features.map((feature, i) => (
+                  <FeatureCard key={i} feature={feature} index={i} />
+                ))}
+              </div>
+            </article>
+            <article className="flex flex-col rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8 lg:col-span-5">
+              <span className="font-label text-label-md text-universe-primary">Architecture</span>
+              <h2 className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
+                Technology Stack
+              </h2>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {project.technologies.map((tech) => (
+                  <Chip key={tech}>{tech}</Chip>
+                ))}
+              </div>
+              {hasRoleContext ? (
+                <div className="mt-6 flex flex-1 flex-col justify-end">
+                  <div className="rounded-lg border border-universe-outline-variant/60 bg-universe-surface-container p-4">
+                    <span className="font-label text-label-md text-universe-primary">Role &amp; Context</span>
+                    <p className="mt-2 font-body text-body-md text-universe-on-surface text-pretty">
+                      {[project.role, project.context].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </article>
           </section>
           </Reveal>
-        ) : null}
+        ) : (
+          <>
+            {/* Core Capabilities — optional */}
+            {hasFeatures ? (
+              <Reveal variant="rise" whileInView className="relative z-10">
+              <section aria-labelledby="features-title">
+                <span className="font-label text-label-md text-universe-primary">Core Capabilities</span>
+                <h2 id="features-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
+                  Key Features
+                </h2>
+                <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {features.map((feature, i) => (
+                    <FeatureCard key={i} feature={feature} index={i} />
+                  ))}
+                </div>
+              </section>
+              </Reveal>
+            ) : null}
 
-        {/* Technology Stack */}
-        {Array.isArray(project.technologies) && project.technologies.length > 0 ? (
-          <Reveal variant="rise" whileInView className="relative z-10">
-          <section aria-labelledby="stack-title">
-            <span className="font-label text-label-md text-universe-primary">Architecture</span>
-            <h2 id="stack-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
-              Technology Stack
-            </h2>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {project.technologies.map((tech) => (
-                <Chip key={tech}>{tech}</Chip>
-              ))}
-            </div>
-          </section>
-          </Reveal>
-        ) : null}
+            {/* Technology Stack */}
+            {hasStack ? (
+              <Reveal variant="rise" whileInView className="relative z-10">
+              <section aria-labelledby="stack-title">
+                <span className="font-label text-label-md text-universe-primary">Architecture</span>
+                <h2 id="stack-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
+                  Technology Stack
+                </h2>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {project.technologies.map((tech) => (
+                    <Chip key={tech}>{tech}</Chip>
+                  ))}
+                </div>
+              </section>
+              </Reveal>
+            ) : null}
 
-        {/* Role & Context — optional */}
-        {project.role || project.context ? (
-          <Reveal variant="rise" whileInView className="relative z-10">
-          <section aria-labelledby="role-title" className="rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8">
-            <span className="font-label text-label-md text-universe-primary">Role &amp; Context</span>
-            <h2 id="role-title" className="sr-only">Role and context</h2>
-            <p className="mt-2 font-body text-body-lg text-universe-on-surface text-pretty">
-              {[project.role, project.context].filter(Boolean).join(" · ")}
-            </p>
-          </section>
-          </Reveal>
-        ) : null}
+            {/* Role & Context — optional */}
+            {hasRoleContext ? (
+              <Reveal variant="rise" whileInView className="relative z-10">
+              <section aria-labelledby="role-title" className="rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6 md:p-8">
+                <span className="font-label text-label-md text-universe-primary">Role &amp; Context</span>
+                <h2 id="role-title" className="sr-only">Role and context</h2>
+                <p className="mt-2 font-body text-body-lg text-universe-on-surface text-pretty">
+                  {[project.role, project.context].filter(Boolean).join(" · ")}
+                </p>
+              </section>
+              </Reveal>
+            ) : null}
+          </>
+        )}
 
         {/* Interface Gallery — honest empty state when no images exist */}
         <Reveal variant="rise" whileInView className="relative z-10">
@@ -296,7 +379,40 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
             </p>
           ) : (
             <div className="mt-6 flex flex-col gap-8">
-              {desktopShots.length > 0 ? (
+              {/*
+                Stitch pairing: when both devices exist, the FIRST desktop
+                + mobile shots sit side by side in one row — desktop 8
+                cols, mobile 4 cols, both h-80 ("cover" sizing). Any
+                further shots keep the existing per-device rows below.
+                With only one device type, that device's own layout
+                renders instead.
+              */}
+              {desktopShots.length > 0 && mobileShots.length > 0 ? (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  <div className="lg:col-span-8">
+                    <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">Desktop View</h3>
+                    <ProjectVisual
+                      project={project}
+                      src={desktopShots[0].src}
+                      alt={desktopShots[0].alt}
+                      variant="desktop"
+                      caption={desktopShots[0].caption || undefined}
+                      sizing="cover"
+                    />
+                  </div>
+                  <div className="lg:col-span-4">
+                    <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">Mobile View</h3>
+                    <ProjectVisual
+                      project={project}
+                      src={mobileShots[0].src}
+                      alt={mobileShots[0].alt}
+                      variant="mobile"
+                      caption={mobileShots[0].caption || undefined}
+                      sizing="cover"
+                    />
+                  </div>
+                </div>
+              ) : desktopShots.length > 0 ? (
                 <div>
                   <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">Desktop View</h3>
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -312,12 +428,50 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
                     ))}
                   </div>
                 </div>
-              ) : null}
-              {mobileShots.length > 0 ? (
+              ) : (
                 <div>
                   <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">Mobile View</h3>
                   <div className="flex flex-wrap gap-6">
                     {mobileShots.map((shot, i) => (
+                      <ProjectVisual
+                        key={i}
+                        project={project}
+                        src={shot.src}
+                        alt={shot.alt}
+                        variant="mobile"
+                        caption={shot.caption || undefined}
+                        className="w-full max-w-[220px]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+              {/* "More" rows render ONLY under the paired layout above
+                  (both devices present), where shot 0 of each device is
+                  already shown in the 8/4 pair — otherwise the first
+                  shot would render twice. */}
+              {desktopShots.length > 0 && mobileShots.length > 0 && desktopShots.length > 1 ? (
+                <div>
+                  <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">More Desktop Views</h3>
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    {desktopShots.slice(1).map((shot, i) => (
+                      <ProjectVisual
+                        key={i}
+                        project={project}
+                        src={shot.src}
+                        alt={shot.alt}
+                        variant="desktop"
+                        caption={shot.caption || undefined}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {desktopShots.length > 0 && mobileShots.length > 0 && mobileShots.length > 1 ? (
+                <div>
+                  <h3 className="mb-4 font-label text-label-md text-universe-on-surface-variant">More Mobile Views</h3>
+                  <div className="flex flex-wrap gap-6">
+                    {mobileShots.slice(1).map((shot, i) => (
                       <ProjectVisual
                         key={i}
                         project={project}
@@ -391,9 +545,8 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
         {others.length > 0 ? (
           <Reveal variant="rise" whileInView className="relative z-10">
           <section aria-labelledby="related-title">
-            <span className="font-label text-label-md text-universe-primary">Continue Exploring the Galaxy</span>
-            <h2 id="related-title" className="mt-2 font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
-              Other Worlds
+            <h2 id="related-title" className="font-headline text-headline-lg-mobile text-universe-on-surface md:text-headline-lg">
+              Continue Exploring the Galaxy
             </h2>
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               {others.map((other) => (
@@ -404,7 +557,6 @@ export default function ProjectDetailClient({ project, related = [], index = 0 }
                 >
                   <PlanetEmblem project={other} size="sm" hue={planetHues.get(other)} />
                   <span className="min-w-0">
-                    <span className="block font-label text-label-md text-universe-primary">Project World</span>
                     <span className="block truncate font-headline text-title-lg text-universe-on-surface group-hover:text-universe-primary">
                       {other.title}
                     </span>

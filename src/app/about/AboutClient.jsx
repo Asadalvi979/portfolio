@@ -25,6 +25,10 @@ import {
  * - No generic numerical stats (coding hours, counts) anywhere.
  * - Résumé: links to /resume and, when the profile carries a CV file,
  *   a direct CV download link.
+ * - The intro's student/Riphah mention comes from the stored education
+ *   record ("Started BS Software Engineering" at "Riphah International
+ *   University") — the degree and institution are read from data, never
+ *   typed from Stitch copy.
  */
 export default function AboutClient({ profile, educationData }) {
   const name = profile?.name || "Asadullah Sadiq";
@@ -34,6 +38,22 @@ export default function AboutClient({ profile, educationData }) {
   const email = profile?.email || "";
   const cv = profile?.cv || "";
   const education = Array.isArray(educationData) ? educationData : [];
+
+  // The Stitch intro names the degree + university; both come from the
+  // stored education record when one names a BS/Bachelor programme at
+  // Riphah — otherwise the intro falls back to the plain generated
+  // sentence with no student claim.
+  const degreeRecord = education.find(
+    (record) =>
+      /\bBS\b|bachelor/i.test(record?.title ?? "") &&
+      /riphah/i.test(record?.institution ?? ""),
+  );
+  const degree = degreeRecord
+    ? String(degreeRecord.title).replace(/^started\s+/i, "").trim()
+    : null;
+  const university = degreeRecord
+    ? String(degreeRecord.institution).split(",")[0].trim()
+    : null;
   const initials = name
     .split(" ")
     .map((part) => part[0])
@@ -43,7 +63,7 @@ export default function AboutClient({ profile, educationData }) {
 
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
-      <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
+      <div className="universe-container flex flex-col gap-12 py-12 md:py-16 xl:py-20">
         {/* Portrait frame + story */}
         {/*
           Personal World entrance — portrait-frame reveal (Stage 7): the
@@ -86,10 +106,18 @@ export default function AboutClient({ profile, educationData }) {
             <SectionHeading
               eyebrow="Destination 04 · Personal World"
               title="Building Meaningful Digital Experiences"
+              level="h1"
             />
             <p className="font-body text-body-lg text-universe-on-surface-variant text-pretty">
               I am {name}
-              {title ? `, a ${title}` : ""}
+              {/full stack developer/i.test(title)
+                ? ", a Full Stack Developer"
+                : title
+                  ? `, a ${title}`
+                  : ""}
+              {degree && university
+                ? ` and ${degree} student at ${university}`
+                : ""}
               {location ? `, based in ${location}` : ""}.
             </p>
             {about ? (

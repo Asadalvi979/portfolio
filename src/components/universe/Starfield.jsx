@@ -9,9 +9,12 @@
  * @param {object} props
  * @param {"sparse" | "default" | "dense"} [props.density="default"]
  * @param {number} [props.seed=7] — change to get a different (stable) sky
+ * @param {boolean} [props.drift=false] — slow ±8px sky drift (transform
+ *   only, 90s; Origin/Galaxy skies only). Disabled under reduced motion
+ *   by globals.css.
  * @param {string} [props.className]
  */
-export default function Starfield({ density = "default", seed = 7, className = "" }) {
+export default function Starfield({ density = "default", seed = 7, drift = false, className = "" }) {
   const counts = { sparse: 40, default: 90, dense: 160 };
   const count = counts[density] ?? counts.default;
 
@@ -50,7 +53,7 @@ export default function Starfield({ density = "default", seed = 7, className = "
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${drift ? "animate-starfield-drift" : ""} ${className}`}
     >
       {stars.map((star) => (
         <span

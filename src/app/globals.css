@@ -158,7 +158,13 @@
     @apply max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12;
   }
 
-  /* Digital Universe content grid: 1184px, 48px desktop / 20px mobile padding */
+  /* Digital Universe content grid: 1184px, 48px desktop / 20px mobile padding.
+     Stitch proportions win at every width, including 2xl: the grid
+     deliberately does NOT widen to 1600px on wide monitors (the old
+     master's 2xl widening lives only in the legacy `.section-container`,
+     used by /resume, which is not a universe destination). Wide-viewport
+     presence comes from the full-bleed celestial background and the
+     orbital field, not from stretching text across the viewport. */
   .universe-container {
     @apply max-w-universe mx-auto px-5 lg:px-12;
   }
@@ -264,6 +270,43 @@
     }
   }
 
+  /* Slow starfield drift — the whole sky breathes ±8px over 90s
+     (transform-only, Origin/Galaxy only). Stars keep their individual
+     twinkle; the drift is the sky itself moving, not the stars. */
+  .animate-starfield-drift {
+    animation: starfieldDrift 90s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes starfieldDrift {
+    from {
+      transform: translate3d(-8px, -5px, 0);
+    }
+    to {
+      transform: translate3d(8px, 6px, 0);
+    }
+  }
+
+  /* Gentle orbital motion — a group of dots rides its orbit circle once
+     every 120s (transform-only rotation about the SVG centre). Used by
+     the Origin field's inner-orbit dots so the field feels alive without
+     the ellipses themselves ever moving. */
+  .animate-orbit-slow {
+    animation: orbitSlow 120s linear infinite;
+    transform-box: view-box;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  @keyframes orbitSlow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
 }
 
 .lenis.lenis-smooth {
@@ -301,6 +344,8 @@
   .motion-orbital-drift,
   .animate-twinkle,
   .animate-nebula-drift,
+  .animate-starfield-drift,
+  .animate-orbit-slow,
   .animate-orbital-drift,
   .animate-surface-enter {
     animation: none !important;

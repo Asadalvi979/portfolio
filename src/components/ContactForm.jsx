@@ -137,6 +137,7 @@ export default function ContactForm() {
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <UniverseInput
+          hideRequiredMark
           id="signal-name"
           name="name"
           label="Your Name"
@@ -148,10 +149,11 @@ export default function ContactForm() {
           error={errors.name}
         />
         <UniverseInput
+          hideRequiredMark
           id="signal-email"
           name="email"
           type="email"
-          label="Email"
+          label="Return Frequency (Email)"
           required
           placeholder="you@company.com"
           inputMode="email"
@@ -164,6 +166,7 @@ export default function ContactForm() {
       </div>
 
       <UniverseInput
+        hideRequiredMark
         id="signal-subject"
         name="subject"
         label="Subject"
@@ -175,6 +178,7 @@ export default function ContactForm() {
       />
 
       <UniverseTextarea
+        hideRequiredMark
         id="signal-message"
         name="message"
         label="Transmission Message"

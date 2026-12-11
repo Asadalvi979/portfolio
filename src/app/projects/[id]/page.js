@@ -4,7 +4,10 @@ import { toPublicProject, toPublicProjects } from "@/lib/public-project";
 import ProjectDetailClient from "./ProjectDetailClient";
 
 export default async function ProjectDetail({ params }) {
-  const projects = await readData("projects.json");
+  const [projects, categories] = await Promise.all([
+    readData("projects.json"),
+    readData("categories.json"),
+  ]);
   const list = Array.isArray(projects) ? projects : [];
   const index = list.findIndex((p) => p.id === Number(params.id));
   const project = index >= 0 ? list[index] : null;
@@ -42,6 +45,7 @@ export default async function ProjectDetail({ params }) {
         project={toPublicProject(project)}
         related={toPublicProjects(related)}
         index={index}
+        categories={Array.isArray(categories) ? categories : []}
       />
     </>
   );

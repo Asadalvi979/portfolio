@@ -47,7 +47,7 @@ export default function CelestialBackground({
   return (
     <div className={`relative overflow-hidden ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <Starfield density={starDensity} />
+        <Starfield density={starDensity} drift={variant === "origin" || variant === "galaxy"} />
         {preset.nebula ? <Nebula variant={preset.nebula} intensity={intensity} drift={variant === "origin" || variant === "galaxy"} /> : null}
         {showRings ? (
           <OrbitalRings

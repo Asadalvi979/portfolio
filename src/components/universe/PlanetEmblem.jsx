@@ -42,7 +42,7 @@ import {
  *
  * @param {object} props
  * @param {object} props.project
- * @param {"xs" | "sm" | "md" | "lg" | "xl"} [props.size="md"]
+ * @param {"xs" | "cover" | "sm" | "md" | "lg" | "xl"} [props.size="md"]
  * @param {boolean} [props.selected=false] — selected planets get a
  *   champagne ring + glow so selected-world state is visible at a glance.
  * @param {number} [props.hue=null] — collision-adjusted hue from
@@ -51,6 +51,8 @@ import {
  */
 const SIZES = {
   xs: { orb: "h-7 w-7", text: "text-[11px]", ring: "h-[38px] w-[38px]", innerRing: null },
+  // Stitch Project World cover emblem (40px).
+  cover: { orb: "h-10 w-10", text: "text-[15px]", ring: "h-[52px] w-[52px]", innerRing: null },
   sm: { orb: "h-12 w-12", text: "text-title-md", ring: "h-[68px] w-[68px]", innerRing: null },
   md: { orb: "h-20 w-20", text: "text-headline-md", ring: "h-[104px] w-[104px]", innerRing: null },
   lg: { orb: "h-28 w-28", text: "text-display-md-mobile", ring: "h-[152px] w-[152px]", innerRing: "h-[119px] w-[119px]" },
@@ -104,7 +106,7 @@ export default function PlanetEmblem({
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center transition-transform duration-state-change ease-state-change group-hover:scale-[1.04] ${className}`}
     >
       {/* Orbital ring — tilted ellipse, champagne when selected. */}
       <span

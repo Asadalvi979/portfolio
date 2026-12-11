@@ -23,8 +23,9 @@ import { starPosition } from "@/lib/skill-constellation";
  *
  * Accessibility: the chart stars are real <button>s (44px targets) and the
  * category chips below are real buttons too; arrow keys move between
- * constellations. A plain grouped list below the chart carries the same
- * data with no visualization dependency.
+ * constellations. The stars and chips carry full aria-labels, so the chart
+ * needs no separate plain list — Stitch has none either, and the extra
+ * "All Technologies" text grid was removed in the fidelity round.
  */
 
 function chartLines(count) {
@@ -48,6 +49,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
           <SectionHeading
             eyebrow="Destination 02 · Skill Constellation"
             title="Connected Craft & Engineering"
+            level="h1"
             description="Select a star cluster to illuminate the technologies and engineering tools Asadullah uses to build full-stack applications."
           />
           <EmptyState
@@ -92,7 +94,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
 
   return (
     <CelestialBackground variant="section" className="bg-universe-surface-container-lowest">
-      <div className="universe-container flex flex-col gap-12 py-12 md:py-16">
+      <div className="universe-container flex flex-col gap-12 py-12 md:py-16 xl:py-20">
         {/*
           Constellation entrance — star-by-star ignition (Stage 7): the
           chart lines draw in first, then each star ignites in turn
@@ -104,6 +106,7 @@ export default function SkillsClient({ categories, relatedByCategory }) {
           <SectionHeading
             eyebrow="Destination 02 · Skill Constellation"
             title="Connected Craft & Engineering"
+            level="h1"
             description="Select a star cluster to illuminate the technologies and engineering tools Asadullah uses to build full-stack applications."
           />
         </Reveal>
@@ -201,11 +204,35 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                     style={{ left: `${spot.x}%`, top: `${spot.y}%`, x: "-50%", y: "-50%" }}
                   >
                     {isSelected ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute h-9 w-9 rounded-full border"
-                        style={{ borderColor: category.color, opacity: 0.5 }}
-                      />
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="absolute h-9 w-9 rounded-full border"
+                          style={{ borderColor: category.color, opacity: 0.5 }}
+                        />
+                        {/*
+                          Selection ripple — the newly selected star sends
+                          one expanding halo ring out (600ms orbital-drift,
+                          transform/opacity only). Keyed by constellation
+                          so it replays on every selection change, never
+                          on mount for an unselected star. Reduced motion:
+                          the star renders selected with no ripple.
+                        */}
+                        {!reducedMotion ? (
+                          <motion.span
+                            key={`ripple-${category.id}`}
+                            aria-hidden="true"
+                            className="absolute h-9 w-9 rounded-full border"
+                            style={{ borderColor: category.color }}
+                            initial={{ scale: 0.8, opacity: 0.7 }}
+                            animate={{ scale: 2.1, opacity: 0 }}
+                            transition={{
+                              duration: MOTION.orbitalDrift.duration,
+                              ease: MOTION.orbitalDrift.ease,
+                            }}
+                          />
+                        ) : null}
+                      </>
                     ) : null}
                     <span
                       aria-hidden="true"
@@ -261,8 +288,13 @@ export default function SkillsClient({ categories, relatedByCategory }) {
                   Associated Technologies
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {selected.technologies.map((name) => (
-                    <Chip key={name}>{name}</Chip>
+                  {selected.technologies.map((name, techIndex) => (
+                    <Chip
+                      key={name}
+                      variant={techIndex < 2 ? "gold" : "tag"}
+                    >
+                      {name}
+                    </Chip>
                   ))}
                 </div>
               </div>
@@ -292,30 +324,6 @@ export default function SkillsClient({ categories, relatedByCategory }) {
             ) : null}
           </motion.article>
         </section>
-
-        {/* Plain accessible alternative — same data, no visualization. */}
-        <Reveal variant="rise" whileInView>
-        <section aria-label="All technologies, plain list" className="flex flex-col gap-6">
-          <h2 className="font-headline text-headline-md text-universe-on-surface">
-            All Technologies
-          </h2>
-          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {categories.map((category) => (
-              <li
-                key={category.id}
-                className="rounded-xl border border-universe-outline-variant bg-universe-surface-container-low p-6"
-              >
-                <h3 className="font-title text-title-lg text-universe-on-surface">
-                  {category.title}
-                </h3>
-                <p className="mt-2 font-body text-body-md text-universe-on-surface-variant">
-                  {category.technologies.join(", ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-        </Reveal>
       </div>
     </CelestialBackground>
   );

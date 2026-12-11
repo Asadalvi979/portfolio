@@ -17,8 +17,8 @@ import { MOTION, useReducedMotion } from "@/lib/universe-motion";
 // `chrome` comes from the root layout (server): hasJournal (published-post
 // count — see src/lib/journal.js), profile + socials (verified data from
 // profile.json / socials.json). If the layout has not supplied it (e.g. a
-// test render), the chrome falls back to hidden-Journal + built-in
-// fallbacks in UniverseFooter.
+// test render), the chrome falls back to hidden-Journal. The footer takes
+// no props: it is the Stitch slim one-row footer with fixed links.
 const HIDE_NAV_ROUTES = ["/dashboard", "/login"];
 
 export default function LayoutContent({ children, chrome }) {
@@ -39,32 +39,28 @@ export default function LayoutContent({ children, chrome }) {
           The incoming destination fades + settles 8px in 320ms
           (surface-enter token, transform/opacity only), reusing the
           UniverseMap's camera-settle language; reduced motion renders
-          the page instantly with no movement.
-          Exit transitions were deliberately NOT attempted: App Router
-          unmounts the outgoing page on navigation, so an AnimatePresence
-          exit would need layout-level route interception and risks
-          blocking or flashing content. The map's own 450ms pan/fade
-          already carries the "travelling" moment on Origin departures;
-          every other departure gets this enter choreography. Navigation
-          is never blocked behind an animation — content is interactive
-          from the first frame.
+          the page instantly with no movement. The whisper of scale
+          (0.995 → 1) is the camera-pan half of the travel feel — the
+          page arrives from slightly farther away instead of fading in
+          flat. Exit transitions were deliberately NOT attempted: App
+          Router unmounts the outgoing page on navigation, so an
+          AnimatePresence exit would need layout-level route interception
+          and risks blocking or flashing content. The map's own 450ms
+          pan/fade already carries the "travelling" moment on Origin
+          departures; every other departure gets this enter choreography.
+          Navigation is never blocked behind an animation — content is
+          interactive from the first frame.
         */}
         <motion.div
           key={pathname}
-          initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? false : { opacity: 0, y: 8, scale: 0.995 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: MOTION.surfaceEnter.duration, ease: MOTION.surfaceEnter.ease }}
         >
           {children}
         </motion.div>
       </main>
-      {!isDashboard && (
-        <UniverseFooter
-          profile={chrome?.profile}
-          socials={chrome?.socials}
-          hasJournal={hasJournal}
-        />
-      )}
+      {!isDashboard && <UniverseFooter />}
     </>
   );
 }
