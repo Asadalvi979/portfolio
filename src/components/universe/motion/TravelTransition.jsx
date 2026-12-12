@@ -32,7 +32,17 @@ import { useMotion } from "./MotionProvider";
  *   a page — the outgoing content fades in 300ms, never blocking the
  *   incoming one thanks to `mode="popLayout"`).
  * - With reduced motion the wrapper renders its children statically with
- *   no animation at all.
+ *   no animation at all — and, critically, through the SAME element
+ *   type: the reduced branch is `initial={false}` on the same motion.div,
+ *   never a plain div. Stage B fix: the old early return (`if (reduced)
+ *   return <div>`) swapped element types when the provider's `reduced`
+ *   flag flipped post-hydration, which unmounted and remounted the
+ *   ENTIRE page underneath it — restarting every CSS entrance animation
+ *   and resetting any page state. (Found by Stage B browser verification:
+ *   the reduced-motion Origin measured opacity 0 on every card right
+ *   after hydration, while the same page measured opacity 1 a moment
+ *   earlier.) The label is likewise suppressed when reduced, so no
+ *   decorative fade ever plays for a reduced-motion visitor.
  *
  * @param {object} props
  * @param {React.ReactNode} props.children
@@ -41,6 +51,13 @@ import { useMotion } from "./MotionProvider";
  *   mount-enter wrapper.
  * @param {string} [props.destination] — label shown in the brief
  *   selected-destination highlight (e.g. "Project Galaxy").
+ * @param {"in" | "out"} [props.direction="in"] — camera direction.
+ *   "in" (default): travelling TO a destination — the content arrives
+ *   from slightly closer (scale 1.04 → 1), the camera pushing forward
+ *   into the new world. "out": returning to the Origin — the content
+ *   arrives from slightly farther away (scale 0.97 → 1), the camera
+ *   pulling back out to the whole universe. Stage B shell wiring passes
+ *   "out" for pathname "/" and "in" everywhere else.
  * @param {number} [props.duration] — seconds; default the 650ms token.
  * @param {string} [props.className]
  */
@@ -48,26 +65,36 @@ export function TravelTransition({
   children,
   travelKey,
   destination,
+  direction = "in",
   duration = MOTION.destination.duration,
   className = "",
 }) {
   const { reduced } = useMotion();
-
-  if (reduced) {
-    return <div className={className}>{children}</div>;
-  }
+  const isOut = direction === "out";
 
   return (
     <AnimatePresence mode="popLayout">
       <motion.div
         key={travelKey ?? "travel"}
         className={className}
-        initial={{ opacity: 0, scale: 1.04, y: 12 }}
+        initial={
+          reduced
+            ? false
+            : isOut
+              ? { opacity: 0, scale: 0.97, y: -8 }
+              : { opacity: 0, scale: 1.04, y: 12 }
+        }
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.99, y: -6 }}
+        exit={
+          reduced
+            ? undefined
+            : isOut
+              ? { opacity: 0, scale: 1.02, y: 6 }
+              : { opacity: 0, scale: 0.99, y: -6 }
+        }
         transition={{ duration, ease: EASE_CINEMATIC }}
       >
-        {destination ? (
+        {destination && !reduced ? (
           <motion.p
             aria-hidden="true"
             className="pointer-events-none mb-4 text-center font-label text-label-md uppercase tracking-widest text-universe-primary"

@@ -14,6 +14,7 @@ export {
   useAmbientActive,
 } from "./MotionProvider";
 export { usePointerParallax } from "./usePointerParallax";
+export { ParallaxLayer } from "./ParallaxLayer";
 export { MaskedReveal } from "./MaskedReveal";
 export { OrbitalDraw, OrbitalEllipse, OrbitalCircle } from "./OrbitalDraw";
 export { TravelTransition } from "./TravelTransition";

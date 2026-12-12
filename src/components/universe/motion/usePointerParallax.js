@@ -61,6 +61,11 @@ export function usePointerParallax({ depth = 12, disabled = false } = {}) {
         element.style.transform = "";
         return;
       }
+      // Stage B — off-screen guard: never spend frames (or leave a stale
+      // offset) on a layer the visitor cannot see. When it scrolls back
+      // into view the next pointermove re-applies the offset.
+      const rect = element.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return;
       element.style.transform = `translate3d(${(x * d).toFixed(2)}px, ${(y * d).toFixed(2)}px, 0)`;
     };
 

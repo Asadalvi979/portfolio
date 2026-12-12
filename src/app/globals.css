@@ -331,6 +331,93 @@
     }
   }
 
+  /* --- Stage B — Origin entrance (one-shot, opacity/transform only) --- */
+  /* Gradual celestial atmosphere reveal: the whole Origin sky (stars,
+     nebula, rings, vignette) fades in over the ~1s entrance token.
+     One-shot — never frozen by the pause control, and the reduced-motion
+     rule below collapses it to instant. */
+  .animate-atmosphere-enter {
+    animation: atmosphereEnter 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
+  }
+
+  @keyframes atmosphereEnter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Destination cards appearing in a coordinated sequence: a short rise
+     + fade over the 600ms orbital-drift token. Delay comes from an inline
+     `animation-delay` per card (Galaxy last). Fill `both` holds the
+     pre-delay state (invisible but still clickable — opacity never
+     blocks pointer events) and the final state. Reduced motion collapses
+     the duration/delay to ~instant via the universal rule below, so the
+     cards are simply present. */
+  .animate-destination-enter {
+    animation: destinationEnter 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes destinationEnter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Centered destinations (Contact pill, Journal): their Tailwind
+     `lg:-translate-x-1/2` centering is a transform, so a plain rise
+     keyframe would fight it. Below lg the card is full-width, so the
+     plain keyframe applies; at lg the keyframe carries the -50% X
+     itself, and its final state equals the Tailwind transform exactly
+     (no snap when the animation ends). */
+  .animate-destination-enter-centered {
+    animation: destinationEnter 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @media (min-width: 1024px) {
+    .animate-destination-enter-centered {
+      animation-name: destinationEnterCentered;
+    }
+  }
+
+  @keyframes destinationEnterCentered {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  /* Project Galaxy illumination: a soft gold wash inside the featured
+     card that fades in at the end of the entrance sequence (delay set
+     inline, 550ms). Opacity only; reduced motion shows it instantly. */
+  .animate-galaxy-illuminate {
+    animation: galaxyIlluminate 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
+  }
+
+  @keyframes galaxyIlluminate {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
 }
 
 .lenis.lenis-smooth {
@@ -353,6 +440,23 @@
 [data-motion-paused="true"] .animate-orbit-slow,
 [data-motion-paused="true"] .animate-twinkle,
 [data-motion-paused="true"] .animate-ambient-spin {
+  animation-play-state: paused !important;
+}
+
+/*
+ * Ambient freeze while the Origin hero is off-screen (Stage B) —
+ * HomeClient adds `.universe-ambient-off` to the hero container when
+ * its IntersectionObserver reports the hero out of view. Same freeze
+ * mechanism as the pause control: play-state paused, so scrolling back
+ * resumes mid-loop instead of restarting. The one-shot entrance
+ * classes are deliberately NOT frozen — an entrance must never stick
+ * at opacity 0.
+ */
+.universe-ambient-off .animate-nebula-drift,
+.universe-ambient-off .animate-starfield-drift,
+.universe-ambient-off .animate-orbit-slow,
+.universe-ambient-off .animate-twinkle,
+.universe-ambient-off .animate-ambient-spin {
   animation-play-state: paused !important;
 }
 

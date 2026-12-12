@@ -1,6 +1,7 @@
 import Starfield from "./Starfield";
 import Nebula from "./Nebula";
 import OrbitalRings from "./OrbitalRings";
+import { ParallaxLayer } from "./motion/ParallaxLayer";
 
 /**
  * CelestialBackground — composes Starfield + Nebula + OrbitalRings (+ optional
@@ -21,6 +22,16 @@ import OrbitalRings from "./OrbitalRings";
  * @param {"subtle" | "default" | "strong"} [props.intensity="default"]
  * @param {boolean} [props.rings] — overrides variant default
  * @param {boolean} [props.vignette] — soft darkening at the edges (hero only)
+ * @param {boolean} [props.entrance=false] — Stage B: the whole sky fades
+ *   in over the ~1s entrance token (`.animate-atmosphere-enter`, CSS, so
+ *   reduced motion collapses it to instant with no hydration risk).
+ *   Origin only; other pages keep their instant background.
+ * @param {boolean} [props.parallax=false] — Stage B: layered
+ *   pointer-responsive parallax on the decorative layers (stars depth 6,
+ *   nebula depth 10, rings depth 4). Fine-pointer only, paused /
+ *   reduced-motion aware, off-screen guarded — all inside
+ *   `usePointerParallax`. Origin only; the layers are wrapped, never
+ *   re-implemented, so their own ambient drift animations are untouched.
  * @param {string} [props.className] — extra classes on the outer wrapper
  */
 const VARIANTS = {
@@ -37,6 +48,8 @@ export default function CelestialBackground({
   intensity = "default",
   rings,
   vignette,
+  entrance = false,
+  parallax = false,
   className = "",
 }) {
   const preset = VARIANTS[variant] ?? VARIANTS.section;
@@ -44,17 +57,52 @@ export default function CelestialBackground({
   const showRings = rings ?? preset.rings;
   const showVignette = vignette ?? preset.vignette;
 
+  // The -inset-3 bleed on parallax wrappers means a ±10px pointer shift
+  // never exposes an edge of the layer (the outer wrapper clips).
+  const starLayer = (
+    <Starfield density={starDensity} drift={variant === "origin" || variant === "galaxy"} />
+  );
+  const nebulaLayer = preset.nebula ? (
+    <Nebula variant={preset.nebula} intensity={intensity} drift={variant === "origin" || variant === "galaxy"} />
+  ) : null;
+  const ringsLayer = showRings ? (
+    <OrbitalRings
+      className="absolute -right-40 -top-40 h-[720px] w-[720px] opacity-60"
+      rings={4}
+    />
+  ) : null;
+
   return (
     <div className={`relative overflow-hidden ${className}`}>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <Starfield density={starDensity} drift={variant === "origin" || variant === "galaxy"} />
-        {preset.nebula ? <Nebula variant={preset.nebula} intensity={intensity} drift={variant === "origin" || variant === "galaxy"} /> : null}
-        {showRings ? (
-          <OrbitalRings
-            className="absolute -right-40 -top-40 h-[720px] w-[720px] opacity-60"
-            rings={4}
-          />
-        ) : null}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 ${entrance ? "animate-atmosphere-enter" : ""}`}
+      >
+        {parallax ? (
+          <ParallaxLayer depth={6} className="absolute -inset-3">
+            {starLayer}
+          </ParallaxLayer>
+        ) : (
+          starLayer
+        )}
+        {nebulaLayer
+          ? parallax
+            ? (
+              <ParallaxLayer depth={10} className="absolute -inset-3">
+                {nebulaLayer}
+              </ParallaxLayer>
+            )
+            : nebulaLayer
+          : null}
+        {ringsLayer
+          ? parallax
+            ? (
+              <ParallaxLayer depth={4} className="absolute -inset-3">
+                {ringsLayer}
+              </ParallaxLayer>
+            )
+            : ringsLayer
+          : null}
         {showVignette ? (
           <div
             className="absolute inset-0"

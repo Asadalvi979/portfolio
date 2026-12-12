@@ -6,9 +6,11 @@ import {
   UniverseButton,
 } from "@/components/universe";
 import UniverseMap from "@/components/universe/UniverseMap";
+import { MaskedReveal } from "@/components/universe/motion/MaskedReveal";
 import {
   DESTINATION_VARIANTS,
   MOTION,
+  useElementVisible,
   useReducedMotion,
 } from "@/lib/universe-motion";
 
@@ -54,21 +56,40 @@ import {
 export default function HomeClient({ projectsData, profile, hasJournal }) {
   const reducedMotion = useReducedMotion();
   const projects = Array.isArray(projectsData) ? projectsData : [];
+  // Stage B — off-screen ambient freeze: while the hero is out of view
+  // (the Origin is short, so this is mostly the scrolled-past state),
+  // `.universe-ambient-off` pauses the CSS ambient loops mid-frame
+  // (see globals.css). The observer tracks enter/leave (`once: false`).
+  const [heroRef, heroVisible] = useElementVisible({ once: false });
 
   return (
     <CelestialBackground
       variant="origin"
       rings={false}
+      entrance
+      parallax
       className="bg-universe-surface-container-lowest"
     >
-      <div className="universe-container flex flex-col justify-center py-6 md:py-8">
+      <div
+        ref={heroRef}
+        className={`universe-container flex flex-col justify-center py-6 md:py-8 ${heroVisible ? "" : "universe-ambient-off"}`}
+      >
         {/*
-          Origin entrance — slow celestial settle (Stage 7): the identity
-          core fades in from 16px below with a whisper of scale over
-          600ms (orbital-drift token), its lines settling one after
-          another in 60ms steps. Reduced motion renders it instantly.
-          The hero is UniverseMap's child so it sits centered INSIDE
-          the orbital field on desktop and first in the stack on mobile.
+          Origin entrance — Stage B (Premium Cinematic Motion Upgrade),
+          ~1s total, content IMMEDIATELY usable (never a gate):
+          - the sky fades in over 1s (CelestialBackground `entrance`);
+          - the orbital ellipses draw themselves in (UniverseMap /
+            OrbitalDraw, 1s per ring, 120ms stagger);
+          - the owner's name rises out of its mask (MaskedReveal, V2-B
+            pattern, 1s, 50ms delay, 3200ms safety net);
+          - eyebrow, copy and CTA settle in 60ms steps (600ms settle);
+          - the destination cards appear in sequence, Project Galaxy
+            last and illuminated (UniverseMap).
+          Every interactive element is in the DOM and clickable from
+          frame one — the entrance only ever animates opacity/transform
+          of settling elements. Reduced motion renders everything
+          statically, instantly (CSS entrances collapse via the media
+          query; MaskedReveal + OrbitalDraw render their static form).
         */}
         <UniverseMap
           hasJournal={hasJournal}
@@ -97,13 +118,14 @@ export default function HomeClient({ projectsData, profile, hasJournal }) {
               <span className="hidden sm:inline">Origin · Sahiwal, Pakistan</span>
               <span className="sm:hidden">Origin · Sahiwal</span>
             </motion.span>
-            <motion.h1
-              variants={DESTINATION_VARIANTS.settle}
+            <h1
               id="origin-title"
               className="font-display text-display-lg-mobile text-universe-on-surface text-balance md:text-display-lg"
             >
-              {profile?.name ?? "Asadullah Sadiq"}
-            </motion.h1>
+              <MaskedReveal delay={0.05}>
+                {profile?.name ?? "Asadullah Sadiq"}
+              </MaskedReveal>
+            </h1>
             <motion.p
               variants={DESTINATION_VARIANTS.settle}
               className="max-w-md font-body text-body-md text-universe-on-surface-variant text-pretty md:text-body-lg"

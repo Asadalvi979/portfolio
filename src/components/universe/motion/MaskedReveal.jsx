@@ -17,6 +17,15 @@ import { useMotion } from "./MotionProvider";
  * (IntersectionObserver via framer-motion `whileInView`, amount 0.12 —
  * the V2-B threshold) and plays once.
  *
+ * Stage B fix — the observer MUST sit on the mask wrapper, not on the
+ * moving child: the child starts at translateY(125%) inside an
+ * overflow-hidden mask, so an observer on the child itself measures zero
+ * intersection (the mask clips it out) and the reveal never fires. The
+ * wrapper's box is the visible line box, so it intersects normally, and
+ * the rise is driven by variant propagation to the child. (Found by
+ * Stage B browser verification: the owner's name stayed invisible on
+ * the Origin while the reduced-motion static path rendered fine.)
+ *
  * Safety net (from V2-B, kept deliberately): a 3200ms timer forces the
  * content visible even if the observer or the animation never fires, so
  * content never depends on an animation completing. With reduced motion
@@ -73,24 +82,33 @@ export function MaskedReveal({
   return (
     <span className={className}>
       {items.map((item, i) => (
-        <span
+        <motion.span
           key={i}
           className={`block overflow-hidden ${lineClassName}`}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.12 }}
+          variants={{ hidden: {}, show: {} }}
         >
           <motion.span
             className="block will-change-transform"
-            initial={{ y: "125%", rotate: 1.2, opacity: 0 }}
-            whileInView={{ y: "0%", rotate: 0, opacity: 1 }}
-            viewport={{ once: true, amount: 0.12 }}
-            transition={{
-              duration,
-              ease: EASE_CINEMATIC,
-              delay: delay + i * 0.08,
+            variants={{
+              hidden: { y: "125%", rotate: 1.2, opacity: 0 },
+              show: {
+                y: "0%",
+                rotate: 0,
+                opacity: 1,
+                transition: {
+                  duration,
+                  ease: EASE_CINEMATIC,
+                  delay: delay + i * 0.08,
+                },
+              },
             }}
           >
             {item}
           </motion.span>
-        </span>
+        </motion.span>
       ))}
     </span>
   );

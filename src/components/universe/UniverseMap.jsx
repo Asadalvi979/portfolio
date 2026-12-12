@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { MOTION, useReducedMotion } from "@/lib/universe-motion";
 import { DESTINATION_ACCENTS, getUniverseDestinations } from "./destinations";
+import {
+  OrbitalCircle,
+  OrbitalDraw,
+  OrbitalEllipse,
+  usePointerParallax,
+} from "./motion";
 
 /**
  * UniverseMap — the Origin's unified orbital field.
@@ -24,11 +30,14 @@ import { DESTINATION_ACCENTS, getUniverseDestinations } from "./destinations";
  * Stitch URLs (the Stitch planet art is login-gated placeholder imagery).
  *
  * Each node is a real <button>: hover/focus states, a visible selected
- * state, fully keyboard operable. Selecting a destination plays a short
- * camera-like pan/fade (framer-motion, transform/opacity only,
- * orbital-drift 600ms token) and then navigates to the destination's
- * real route via Next.js navigation. With prefers-reduced-motion the
- * transition is skipped and navigation is immediate.
+ * state, fully keyboard operable. Selecting a destination marks it
+ * selected (border + orb scale + status text, the 300–450ms selection
+ * token) and navigates to the destination's real route via Next.js
+ * navigation IMMEDIATELY — Stage B removed the old 450ms artificial
+ * pre-navigation timer. The camera-like travel feel is the field's
+ * pan/fade during the route fetch plus the destination page's
+ * TravelTransition arrival in LayoutContent; nothing ever delays the
+ * navigation itself, with or without reduced motion.
  *
  * Projects (Primary Galaxy) is the strongest destination: first in DOM
  * order, largest node, champagne primary border, and a soft gold glow.
@@ -110,45 +119,48 @@ function NodeIcon({ nodeKey, className = "" }) {
  * ellipse (rx 355 / ry 190), gold inner circle (r 145). Small star dots
  * ride the ellipses so the field reads as a sky, not empty geometry.
  * Pure SVG, decorative.
+ *
+ * Stage B: the three rings draw themselves in with OrbitalDraw (1s per
+ * ring on the cinematic easing, 120ms stagger, starting 50ms in) as
+ * part of the ~1s Origin entrance. The star dots are plain children,
+ * so they are present from the first frame; the two dots on the inner
+ * gold circle keep riding their orbit (120s rotation, transform-only).
+ * Reduced motion renders the full geometry statically, drawn.
  */
 function OrbitalField({ className = "" }) {
   return (
-    <svg
-      aria-hidden="true"
+    <OrbitalDraw
       viewBox="0 0 1184 680"
-      preserveAspectRatio="xMidYMid meet"
-      className={`pointer-events-none ${className}`}
-      focusable="false"
+      duration={1}
+      delay={0.05}
+      className={`h-full w-full ${className}`}
     >
-      <ellipse
-        cx="592"
-        cy="340"
-        rx="500"
-        ry="270"
-        fill="none"
+      <OrbitalEllipse
+        cx={592}
+        cy={340}
+        rx={500}
+        ry={270}
         stroke="#4D463A"
-        strokeOpacity="0.45"
-        strokeWidth="1"
-        strokeDasharray="4 6"
+        strokeOpacity={0.45}
+        strokeWidth={1}
+        dashed
       />
-      <ellipse
-        cx="592"
-        cy="340"
-        rx="355"
-        ry="190"
-        fill="none"
+      <OrbitalEllipse
+        cx={592}
+        cy={340}
+        rx={355}
+        ry={190}
         stroke="#9FCAFE"
-        strokeOpacity="0.22"
-        strokeWidth="1"
+        strokeOpacity={0.22}
+        strokeWidth={1}
       />
-      <circle
-        cx="592"
-        cy="340"
-        r="145"
-        fill="none"
+      <OrbitalCircle
+        cx={592}
+        cy={340}
+        r={145}
         stroke="#D8B979"
-        strokeOpacity="0.25"
-        strokeWidth="1"
+        strokeOpacity={0.25}
+        strokeWidth={1}
       />
       {/* Star dots on the orbits (deterministic positions). The two dots
           on the inner gold circle ride their orbit: the group rotates
@@ -165,7 +177,7 @@ function OrbitalField({ className = "" }) {
         <circle cx="740" cy="340" r="1.8" fill="#CED7FF" />
         <circle cx="444" cy="340" r="1.8" fill="#F5D592" />
       </g>
-    </svg>
+    </OrbitalDraw>
   );
 }
 
@@ -173,21 +185,33 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [], ch
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [selected, setSelected] = useState(null);
-  const timerRef = useRef(null);
   const destinations = getUniverseDestinations({ hasJournal, projectTitles });
+  // Stage B — layered pointer parallax on the decorative field (desktop,
+  // fine-pointer only): the orbital ellipses sit deepest (14px) and the
+  // atmospheric glows shallower (8px), so the field has real depth
+  // against the sky layers behind it (stars 6, nebula 10). The hero card
+  // and destination buttons are interactive — never parallaxed.
+  const { ref: fieldParallaxRef } = usePointerParallax({ depth: 14 });
+  const { ref: glowParallaxRef } = usePointerParallax({ depth: 8 });
 
-  useEffect(() => () => clearTimeout(timerRef.current), []);
-
+  /**
+   * Stage B — no-delay travel. The old 450ms artificial timer before
+   * `router.push` is gone: selecting a destination sets the selected
+   * state (card border + orb scale + "Charting a course…" status, the
+   * 300–450ms selection token) and navigates IMMEDIATELY in the same
+   * handler. The travel feel now comes from the shell: the field's
+   * camera-like pan/fade plays during the route fetch, and the
+   * destination page arrives through TravelTransition in LayoutContent
+   * (650ms destination token, scale 1.04 → 1). Reduced motion navigates
+   * identically — there is no animation left to gate. The old "one
+   * course at a time" lockout is gone with the timer: a second click
+   * simply navigates again (same route, harmless), and no button is
+   * ever disabled — if a navigation ever fails, the visitor can still
+   * pick any destination instead of being stranded.
+   */
   const select = (destination) => {
-    if (selected) return; // one course at a time
     setSelected(destination.key);
-    if (reducedMotion) {
-      router.push(destination.href);
-      return;
-    }
-    timerRef.current = setTimeout(() => {
-      router.push(destination.href);
-    }, 450);
+    router.push(destination.href);
   };
 
   const selectedDestination = destinations.find((d) => d.key === selected);
@@ -210,8 +234,14 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [], ch
           children stack — hero first, then the destination list.
         */}
         <div className="relative flex flex-col gap-3 lg:h-[680px] lg:items-center lg:justify-center">
-          {/* Atmospheric depth — CSS radial glows only, behind the field. */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+          {/* Atmospheric depth — CSS radial glows only, behind the field.
+              Layered pointer parallax (depth 8); the -inset-3 bleed means
+              the shift never exposes an edge. */}
+          <div
+            ref={glowParallaxRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-3 hidden lg:block"
+          >
             <div
               className="absolute left-[8%] top-[6%] h-[300px] w-[380px] rounded-full"
               style={{
@@ -236,8 +266,12 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [], ch
             />
           </div>
 
-          {/* Orbital ellipses (desktop field only). */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+          {/* Orbital ellipses (desktop field only), deepest parallax layer. */}
+          <div
+            ref={fieldParallaxRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-3 hidden lg:block"
+          >
             <OrbitalField className="h-full w-full" />
           </div>
 
@@ -248,19 +282,39 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [], ch
             Celestial Destinations
           </span>
 
-          {destinations.map((destination) => {
+          {destinations.map((destination, index) => {
             const accent = DESTINATION_ACCENTS[destination.accent];
             const isSelected = selected === destination.key;
             const isPill = destination.pill === true;
+            // Stage B — coordinated entrance sequence (CSS, so reduced
+            // motion collapses it to instant with no hydration risk):
+            // cards rise + fade in 600ms, staggered 80ms apart, with
+            // Project Galaxy arriving LAST (550ms) and illuminating.
+            // The delay is inline so each card carries its own slot;
+            // opacity never blocks clicks, so every card is usable from
+            // frame one. Centered destinations (pill / Journal) use the
+            // centered keyframe that carries their -50% X.
+            const isCentered = destination.position.includes("-translate-x-1/2");
+            const entranceDelay =
+              destination.key === "projects" ? 0.55 : 0.15 + index * 0.08;
+            // Gentle planetary rotation (30–90s ambient token): the orb's
+            // gradient turns almost imperceptibly; the icon stays still.
+            const spinDuration = destination.featured
+              ? 45
+              : 60 + (index % 3) * 10;
             return (
               <button
                 key={destination.key}
                 type="button"
                 onClick={() => select(destination)}
-                disabled={selected !== null && !isSelected}
                 aria-pressed={isSelected}
                 aria-describedby={isSelected ? "universe-map-status" : undefined}
+                style={{ animationDelay: `${entranceDelay}s` }}
                 className={`group relative z-10 flex w-full items-center gap-4 rounded-xl border bg-universe-surface-container-low/95 p-4 text-left transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-universe-primary lg:w-auto ${
+                  isCentered
+                    ? "animate-destination-enter-centered"
+                    : "animate-destination-enter"
+                } ${
                   destination.featured
                     ? "border-universe-primary/50 lg:p-5 lg:shadow-[0_0_36px_rgba(245,213,146,0.10)]"
                     : "border-universe-outline-variant"
@@ -270,20 +324,40 @@ export default function UniverseMap({ hasJournal = false, projectTitles = [], ch
                   isPill ? "lg:gap-2 lg:rounded-full lg:px-5 lg:py-2.5" : ""
                 }`}
               >
+                {/* Project Galaxy illumination — a soft gold wash inside
+                    the featured card, fading in as the card arrives
+                    last in the sequence (550ms delay, opacity only). */}
+                {destination.featured ? (
+                  <span
+                    aria-hidden="true"
+                    className="animate-galaxy-illuminate pointer-events-none absolute inset-0 rounded-xl"
+                    style={{
+                      animationDelay: "0.55s",
+                      background:
+                        "radial-gradient(ellipse closest-side, rgba(245, 213, 146, 0.16), transparent 70%)",
+                    }}
+                  />
+                ) : null}
                 {/* Planet disc — CSS gradient orb, not a Stitch image.
-                    Hidden on desktop for the Contact pill. The disc
-                    lifts slightly on hover and grows when selected, so
-                    selection feedback is visible on the planet itself,
-                    not just the card border (150ms state-change token). */}
+                    The gradient layer turns slowly (ambient spin) while
+                    the icon stays fixed; the disc lifts slightly on
+                    hover and grows when selected, so selection feedback
+                    is visible on the planet itself, not just the card
+                    border (150ms state-change token). */}
                 <span
                   aria-hidden="true"
-                  className={`flex shrink-0 items-center justify-center rounded-full border bg-gradient-to-br transition-transform duration-state-change ease-state-change ${accent.orb} ${
+                  className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border transition-transform duration-state-change ease-state-change ${
                     destination.featured ? "h-14 w-14" : "h-12 w-12"
                   } ${isSelected ? "scale-110" : "group-hover:scale-105"} ${isPill ? "lg:hidden" : ""}`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`animate-ambient-spin absolute inset-0 bg-gradient-to-br ${accent.orb}`}
+                    style={{ "--ambient-spin-duration": `${spinDuration}s` }}
+                  />
                   <NodeIcon
                     nodeKey={destination.key}
-                    className="h-6 w-6 text-universe-surface-container-lowest"
+                    className="relative h-6 w-6 text-universe-surface-container-lowest"
                   />
                 </span>
                 <span
