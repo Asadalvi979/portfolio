@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import IllustrativePreview from "./IllustrativePreview";
+import { ImageReveal } from "./motion";
 
 /**
  * ProjectVisual — a real project screenshot with a graceful fallback
@@ -35,6 +36,16 @@ import IllustrativePreview from "./IllustrativePreview";
  *   desktop, 9/16 mobile) used by the mobile featured card.
  * @param {function} [props.onExpand] — when provided, the preview becomes
  *   a button that opens the lightbox; omitted for non-expandable uses.
+ * @param {boolean} [props.reveal=false] — Stage C: wrap the preview in
+ *   the masked screenshot reveal (clip-path, 600ms screenshot token,
+ *   V2-B pattern) so a selection change unmasks the new capture in one
+ *   coordinated beat with the panel. The reveal plays once per mount —
+ *   a screenshot is never animated continuously while being inspected.
+ * @param {number} [props.revealDelay=0] — reveal start delay in seconds
+ *   (e.g. 0.08 so the mobile shot unmasks just after the desktop one).
+ * @param {boolean} [props.playOnMount=false] — forward to ImageReveal:
+ *   play the reveal on mount instead of on scroll into view. For
+ *   visuals that remount per selection or arrive already in view.
  */
 export default function ProjectVisual({
   project,
@@ -45,6 +56,9 @@ export default function ProjectVisual({
   className = "",
   sizing = "aspect",
   onExpand,
+  reveal = false,
+  revealDelay = 0,
+  playOnMount = false,
 }) {
   const [failed, setFailed] = useState(false);
   const imgRef = useRef(null);
@@ -59,21 +73,6 @@ export default function ProjectVisual({
     const img = imgRef.current;
     if (img && img.complete && img.naturalWidth === 0) setFailed(true);
   }, [src]);
-
-  // No capture wired for this project, or the file failed to load:
-  // the honest labelled illustration, never a broken image.
-  if (!src || failed) {
-    return (
-      <IllustrativePreview
-        project={project}
-        variant={variant}
-        caption={caption}
-        className={className}
-        sizing={sizing}
-        onExpand={onExpand}
-      />
-    );
-  }
 
   const frameClass =
     sizing === "fixed"
@@ -107,6 +106,42 @@ export default function ProjectVisual({
     </>
   );
 
+  // No capture wired for this project, or the file failed to load:
+  // the honest labelled illustration, never a broken image.
+  // With `reveal`, the grid/frame class moves to the ImageReveal wrapper
+  // (below) and the illustration itself takes no outer class.
+  const visual = (!src || failed) ? (
+    <IllustrativePreview
+      project={project}
+      variant={variant}
+      caption={caption}
+      className={reveal ? "" : className}
+      sizing={sizing}
+      onExpand={onExpand}
+    />
+  ) : (
+    <VisualFigure
+      frame={frame}
+      frameClass={frameClass}
+      label={label}
+      project={project}
+      onExpand={onExpand}
+      className={reveal ? "" : className}
+    />
+  );
+
+  if (reveal) {
+    return (
+      <ImageReveal delay={revealDelay} playOnMount={playOnMount} className={className}>
+        {visual}
+      </ImageReveal>
+    );
+  }
+
+  return visual;
+}
+
+function VisualFigure({ frame, frameClass, label, project, onExpand, className }) {
   return (
     <figure className={className}>
       {onExpand ? (

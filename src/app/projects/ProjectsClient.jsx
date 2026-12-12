@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CelestialBackground,
@@ -14,7 +15,7 @@ import {
   ScreenshotLightbox,
   EmptyState,
 } from "@/components/universe";
-import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
+import { EASE_CINEMATIC, MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
 import { categoryLabel, orbitLabel, resolvePlanetHues } from "@/lib/project-links";
 import { firstScreenshotSrc } from "@/lib/project-screenshots";
 
@@ -70,8 +71,55 @@ const MODES = [
   { id: "gallery", label: "Visual Gallery", panelId: "panel-visual-gallery" },
 ];
 
+/**
+ * Stage C (Premium Cinematic Motion Upgrade) — Galaxy motion + "Enter a
+ * Project World":
+ * - Planets turn: each procedural surface spins slowly (PlanetEmblem,
+ *   45–81s) and a moon dot laps its tilted ring (40–80s); the selected
+ *   orb scales 6% over the 380ms selection token and its ring brightens
+ *   on hover. Unselected orbit rows dim while a world is being entered.
+ * - One coordinated selection transition: the outgoing preview settles
+ *   out in 150ms, the incoming panel rises over 600ms, and both
+ *   screenshots unmask with the clip-path reveal (600ms token, mobile
+ *   80ms behind desktop) — title, screenshots and metadata change in
+ *   the same beat, never staggered chaos. Screenshots animate only on
+ *   selection change, never while being inspected.
+ * - "Enter a Project World": clicking Explore Project plays a 320ms
+ *   focus beat (selected planet spotlighted, ring flashes, other rows
+ *   dim, a soft gold veil blooms from the button) and then navigates —
+ *   routing is never held hostage: reduced motion navigates instantly,
+ *   modifier/new-tab clicks keep the browser default, rapid clicks
+ *   cannot queue a second navigation, and a 1500ms watchdog forces the
+ *   navigation if the router ever fails to commit. The detail page
+ *   reads the entering project from sessionStorage and plays its
+ *   arrival beat (spotlight ring on the cover planet + coordinated
+ *   cover reveal). Returning restores the previous selection + mode
+ *   from sessionStorage (read after mount, so SSR and first paint
+ *   always agree).
+ * - Lightbox: backdrop fades 150ms, panel arrives scale 0.96 → 1 over
+ *   320ms, exit fades 150ms (AnimatePresence); focus trap, Escape and
+ *   focus return unchanged.
+ */
+
+// Session-persisted Galaxy state (Stage C): returning from a Project
+// World restores the project that was being browsed and the view mode.
+// sessionStorage (not localStorage) — the restore is per visit, and a
+// stale selection from last week should not surprise a new visit.
+const STORAGE_SELECTED_ID = "galaxy-selected-id";
+const STORAGE_MODE = "galaxy-mode";
+// The world being entered: written just before navigation, read once by
+// the detail page for its arrival beat, then cleared.
+const STORAGE_ENTERING = "galaxy-entering";
+// Focus beat before navigation (ms): inside the 300–450ms selection
+// token. Reduced motion skips the beat entirely and navigates at once.
+const ENTER_BEAT_MS = 320;
+// Watchdog: if the router has not committed by now, force a plain
+// navigation so a failed push can never strand the visitor mid-beat.
+const ENTER_WATCHDOG_MS = 1500;
+
 export default function ProjectsClient({ projectsData, categories }) {
   const reducedMotion = useReducedMotion();
+  const router = useRouter();
   const projects = useMemo(
     () => (Array.isArray(projectsData) ? projectsData : []),
     [projectsData]
@@ -80,6 +128,136 @@ export default function ProjectsClient({ projectsData, categories }) {
   const [selectedId, setSelectedId] = useState(projects[0]?.id ?? null);
   const [orbitPage, setOrbitPage] = useState(0);
   const [lightbox, setLightbox] = useState(null);
+  // Stage C — entering state: { id, x, y } while the focus beat plays
+  // (x/y = centre of the Explore control that was activated, where the
+  // gold veil blooms from). Null the rest of the time.
+  const [entering, setEntering] = useState(null);
+  // `hydrated` gates the persist effects below: the stored selection/mode
+  // are restored in the effect above them, and nothing is written back
+  // until that restore has run, so the defaults never clobber storage.
+  const [hydrated, setHydrated] = useState(false);
+  const enteringRef = useRef(null);
+  const enterTimers = useRef([]);
+
+  // Clear any pending enter timers on unmount (navigation normally
+  // unmounts this page at the end of the beat; the cleanup covers the
+  // watchdog path too).
+  useEffect(
+    () => () => {
+      enterTimers.current.forEach((timer) => window.clearTimeout(timer));
+      enterTimers.current = [];
+    },
+    []
+  );
+
+  // Restore the previous selection + browsing mode after mount (SSR-safe:
+  // the server and first client paint render the defaults, then the
+  // stored state applies — the same pattern as MotionProvider).
+  useEffect(() => {
+    try {
+      const savedMode = window.sessionStorage.getItem(STORAGE_MODE);
+      if (savedMode === "map" || savedMode === "gallery" || savedMode === "list") {
+        setMode(savedMode);
+      }
+      const savedId = window.sessionStorage.getItem(STORAGE_SELECTED_ID);
+      if (savedId) {
+        const match = projects.find((p) => String(p.id) === savedId);
+        if (match) setSelectedId(match.id);
+      }
+    } catch {
+      // Storage unavailable: the defaults stand, nothing breaks.
+    }
+    setHydrated(true);
+    // Run once on mount; `projects` is the server-passed list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist the selection + mode for the return trip.
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (selectedId != null) {
+        window.sessionStorage.setItem(STORAGE_SELECTED_ID, String(selectedId));
+      }
+    } catch {
+      // Ignore storage failures — the session state still applies.
+    }
+  }, [selectedId, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.sessionStorage.setItem(STORAGE_MODE, mode);
+    } catch {
+      // Ignore storage failures.
+    }
+  }, [mode, hydrated]);
+
+  /**
+   * enterProject — the signature "Enter a Project World" interaction
+   * (Stage C). Sequence on the Galaxy: (1) the selected planet receives
+   * visual focus (spotlight ring + other rows dim), (2) its orbital ring
+   * illuminates briefly, (3) a soft gold veil blooms from the Explore
+   * control, (4) the shell TravelTransition carries the visitor into
+   * the world with its camera-like 650ms arrival. Navigation itself is
+   * never compromised:
+   * - Reduced motion: no beat at all — the plain link navigates at once
+   *   (the handler returns without preventDefault).
+   * - Modifier keys / middle-click / new-tab gestures: untouched, the
+   *   browser default applies (preventDefault is never called).
+   * - Rapid repeated clicks: the ref guard admits exactly one entry;
+   *   later clicks during the beat are ignored, never queued.
+   * - Router failure: a watchdog forces a plain location change at
+   *   ENTER_WATCHDOG_MS if the page is still the Galaxy.
+   * The entering project + timestamp are stored so the detail page can
+   * play its arrival beat (spotlight on the cover planet).
+   */
+  const enterProject = (project, event) => {
+    if (!project) return;
+    if (reducedMotion) return;
+    if (
+      event &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+    ) {
+      return;
+    }
+    if (event) event.preventDefault();
+    if (enteringRef.current) return;
+    const rect = event?.currentTarget?.getBoundingClientRect?.();
+    const point = rect
+      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const entry = { id: project.id, ...point };
+    enteringRef.current = entry;
+    setEntering(entry);
+    // The entered world becomes the Galaxy selection, so returning
+    // restores the world just visited (not the one selected before the
+    // gallery/list/mobile Explore was used). Persisted by the effect
+    // above, so the restore survives the navigation.
+    setSelectedId(project.id);
+    try {
+      window.sessionStorage.setItem(
+        STORAGE_ENTERING,
+        JSON.stringify({ id: project.id, ts: Date.now() })
+      );
+    } catch {
+      // Storage failure must not block navigation.
+    }
+    enterTimers.current.push(
+      window.setTimeout(() => {
+        router.push(`/projects/${project.id}`);
+      }, ENTER_BEAT_MS)
+    );
+    enterTimers.current.push(
+      window.setTimeout(() => {
+        if (window.location.pathname === "/projects") {
+          enteringRef.current = null;
+          setEntering(null);
+          window.location.assign(`/projects/${project.id}`);
+        }
+      }, ENTER_WATCHDOG_MS)
+    );
+  };
 
   // Keep the selection valid if the record list changes.
   useEffect(() => {
@@ -214,10 +392,14 @@ export default function ProjectsClient({ projectsData, categories }) {
                     </span>
                     <span>Click a planet to inspect</span>
                   </p>
-                  <ul className="flex flex-col gap-3" role="list">
+                  <ul
+                    className={`flex flex-col gap-3 ${entering ? "galaxy-entering" : ""}`}
+                    role="list"
+                  >
                     {visibleOrbits.map((project, orbitIndex) => {
                       const index = projects.findIndex((p) => p.id === project.id);
                       const isSelected = selected?.id === project.id;
+                      const isEntering = entering?.id === project.id;
                       return (
                         <motion.li
                           key={project.id}
@@ -234,13 +416,13 @@ export default function ProjectsClient({ projectsData, categories }) {
                             onClick={() => setSelectedId(project.id)}
                             aria-pressed={isSelected}
                             aria-label={`${project.title}, ${orbitLabel(index)}${isSelected ? ", selected" : ""}`}
-                            className={`group flex min-h-[64px] w-full items-center gap-4 rounded-xl border p-3 text-left transition-colors duration-state-change ease-state-change ${
+                            className={`galaxy-orbit-row ${isEntering ? "galaxy-orbit-row--entering" : ""} group flex min-h-[64px] w-full items-center gap-4 rounded-xl border p-3 text-left transition-colors duration-state-change ease-state-change ${
                               isSelected
                                 ? "border-universe-primary/60 bg-universe-surface-container"
                                 : "border-universe-outline-variant bg-universe-surface-container-low hover:border-universe-primary/50"
                             }`}
                           >
-                            <PlanetEmblem project={project} size="sm" selected={isSelected} hue={planetHues.get(project)} />
+                            <PlanetEmblem project={project} size="sm" selected={isSelected} spotlight={isEntering} hue={planetHues.get(project)} />
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center justify-between gap-2">
                                 <span
@@ -304,7 +486,11 @@ export default function ProjectsClient({ projectsData, categories }) {
                         key={selected.id}
                         initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={reducedMotion ? undefined : { opacity: 0 }}
+                        exit={
+                          reducedMotion
+                            ? undefined
+                            : { opacity: 0, transition: { duration: MOTION.stateChange.duration, ease: MOTION.stateChange.ease } }
+                        }
                         transition={
                           reducedMotion
                             ? { duration: 0 }
@@ -335,6 +521,8 @@ export default function ProjectsClient({ projectsData, categories }) {
                             variant="desktop"
                             caption="Desktop Interface"
                             sizing="fixed"
+                            reveal
+                            playOnMount
                             onExpand={() => openLightbox(selected, "desktop")}
                             className="col-span-9"
                           />
@@ -344,12 +532,21 @@ export default function ProjectsClient({ projectsData, categories }) {
                             variant="mobile"
                             caption="Mobile"
                             sizing="fixed"
+                            reveal
+                            playOnMount
+                            revealDelay={0.08}
                             onExpand={() => openLightbox(selected, "mobile")}
                             className="col-span-3"
                           />
                         </div>
                         <div className="flex items-center gap-5">
-                          <PlanetEmblem project={selected} size="lg" selected hue={planetHues.get(selected)} />
+                          {/* Stage C: the large planet settles into place
+                              (scale 0.94 → 1, 380ms) once per selection —
+                              the article remounts per selected project, so
+                              the settle replays with the panel. */}
+                          <span className="animate-planet-settle inline-flex">
+                            <PlanetEmblem project={selected} size="lg" selected spotlight={entering?.id === selected.id} hue={planetHues.get(selected)} />
+                          </span>
                           <div className="min-w-0">
                             <h3 className="font-headline text-headline-lg text-universe-on-surface">
                               {selected.title}
@@ -367,7 +564,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                           </div>
                         ) : null}
                         <div className="flex flex-wrap items-center gap-4">
-                          <UniverseButton href={`/projects/${selected.id}`}>
+                          <UniverseButton href={`/projects/${selected.id}`} onClick={(event) => enterProject(selected, event)}>
                             Explore Project
                             <span aria-hidden="true">→</span>
                           </UniverseButton>
@@ -426,6 +623,8 @@ export default function ProjectsClient({ projectsData, categories }) {
                         src={firstScreenshotSrc(project, "desktop")}
                         variant="desktop"
                         sizing="fixed-sm"
+                        reveal
+                        revealDelay={0.1}
                         onExpand={() => openLightbox(project, "desktop")}
                       />
                       <div className="flex items-center justify-between gap-3">
@@ -452,6 +651,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                         <UniverseButton
                           href={`/projects/${project.id}`}
                           variant={i === 0 ? "primary" : "secondary"}
+                          onClick={(event) => enterProject(project, event)}
                         >
                           Explore Project
                           <span aria-hidden="true">→</span>
@@ -521,6 +721,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                         <td className="px-6 py-4">
                           <Link
                             href={`/projects/${project.id}`}
+                            onClick={(event) => enterProject(project, event)}
                             className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap font-body text-label-lg text-universe-primary hover:text-universe-on-surface"
                           >
                             Explore Project →
@@ -538,12 +739,13 @@ export default function ProjectsClient({ projectsData, categories }) {
             <div className="relative z-10 flex flex-col gap-6 lg:hidden">
               {/* Planet chip row */}
               <div
-                className="flex items-center gap-3 overflow-x-auto pb-1"
+                className={`flex items-center gap-3 overflow-x-auto pb-1 ${entering ? "galaxy-entering" : ""}`}
                 role="group"
                 aria-label="Select a project"
               >
                 {projects.map((project, index) => {
                   const isSelected = selected?.id === project.id;
+                  const isEntering = entering?.id === project.id;
                   return (
                     <button
                       key={project.id}
@@ -551,13 +753,13 @@ export default function ProjectsClient({ projectsData, categories }) {
                       onClick={() => setSelectedId(project.id)}
                       aria-pressed={isSelected}
                       aria-label={`${project.title}, ${orbitLabel(index)}${isSelected ? ", selected" : ""}`}
-                      className={`flex shrink-0 items-center gap-2.5 rounded-full border px-4 py-2.5 transition-colors duration-state-change ease-state-change ${
+                      className={`galaxy-orbit-row ${isEntering ? "galaxy-orbit-row--entering" : ""} flex shrink-0 items-center gap-2.5 rounded-full border px-4 py-2.5 transition-colors duration-state-change ease-state-change ${
                         isSelected
                           ? "border-universe-primary bg-universe-surface-container"
                           : "border-universe-outline-variant bg-universe-surface-container-low hover:border-universe-primary/50"
                       }`}
                     >
-                      <PlanetEmblem project={project} size="xs" selected={isSelected} hue={planetHues.get(project)} />
+                      <PlanetEmblem project={project} size="xs" selected={isSelected} spotlight={isEntering} hue={planetHues.get(project)} />
                       <span
                         className={`whitespace-nowrap font-label text-label-md ${
                           isSelected ? "text-universe-primary" : "text-universe-on-surface"
@@ -577,7 +779,11 @@ export default function ProjectsClient({ projectsData, categories }) {
                     key={selected.id}
                     initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? undefined : { opacity: 0 }}
+                    exit={
+                      reducedMotion
+                        ? undefined
+                        : { opacity: 0, transition: { duration: MOTION.stateChange.duration, ease: MOTION.stateChange.ease } }
+                    }
                     transition={
                       reducedMotion
                         ? { duration: 0 }
@@ -598,6 +804,8 @@ export default function ProjectsClient({ projectsData, categories }) {
                       project={selected}
                       src={firstScreenshotSrc(selected, "desktop")}
                       variant="desktop"
+                      reveal
+                      playOnMount
                       onExpand={() => openLightbox(selected, "desktop")}
                     />
                     <div className="flex flex-col gap-1">
@@ -618,6 +826,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                     <UniverseButton
                       href={`/projects/${selected.id}`}
                       className="w-full"
+                      onClick={(event) => enterProject(selected, event)}
                     >
                       Explore Project
                       <span aria-hidden="true">→</span>
@@ -640,6 +849,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                       project={project}
                       src={firstScreenshotSrc(project, "desktop")}
                       variant="desktop"
+                      reveal
                       onExpand={() => openLightbox(project, "desktop")}
                     />
                     <h3 className="font-headline text-headline-md text-universe-on-surface">
@@ -650,6 +860,7 @@ export default function ProjectsClient({ projectsData, categories }) {
                     </p>
                     <Link
                       href={`/projects/${project.id}`}
+                      onClick={(event) => enterProject(project, event)}
                       className="inline-flex min-h-[44px] items-center gap-2 pt-1 font-label text-label-md text-universe-primary transition-colors duration-state-change ease-state-change hover:text-universe-on-surface"
                     >
                       Explore World
@@ -663,7 +874,45 @@ export default function ProjectsClient({ projectsData, categories }) {
         )}
       </div>
 
-      <ScreenshotLightbox item={lightbox} onClose={() => setLightbox(null)} />
+      {/*
+        "Enter a Project World" veil (Stage C) — while the 320ms focus beat
+        plays, a soft dark veil settles over the Galaxy and a gold glow
+        blooms from the Explore control that was activated, so the eye is
+        already travelling into the world before the route changes.
+        pointer-events-none: it can never block a click, and the shell
+        TravelTransition takes over the moment the new page arrives.
+      */}
+      <AnimatePresence>
+        {entering ? (
+          <motion.div
+            key="enter-veil"
+            aria-hidden="true"
+            data-entering-veil="true"
+            className="pointer-events-none fixed inset-0 z-40"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: MOTION.stateChange.duration, ease: EASE_CINEMATIC }}
+          >
+            <div className="absolute inset-0 bg-universe-surface-container-lowest/55" />
+            <div
+              className="absolute h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                left: entering.x,
+                top: entering.y,
+                background:
+                  "radial-gradient(circle, hsl(42 80% 70% / 0.35) 0%, hsl(42 80% 70% / 0.12) 45%, transparent 70%)",
+              }}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {lightbox ? (
+          <ScreenshotLightbox item={lightbox} onClose={() => setLightbox(null)} />
+        ) : null}
+      </AnimatePresence>
     </CelestialBackground>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -11,8 +11,14 @@ import {
   ProjectVisual,
   ProjectLinkButtons,
 } from "@/components/universe";
+import { ImageReveal } from "@/components/universe/motion";
 import { categoryLabel, getSafeLiveUrl, getSafeSourceUrl, resolvePlanetHues } from "@/lib/project-links";
-import { MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
+import { EASE_CINEMATIC, MOTION, Reveal, useReducedMotion } from "@/lib/universe-motion";
+
+// Must match the key ProjectsClient writes just before navigation
+// (Stage C "Enter a Project World"): { id, ts }. Read once on mount for
+// the arrival beat, then cleared — a direct URL load never sees it.
+const STORAGE_ENTERING = "galaxy-entering";
 
 /**
  * ProjectDetailClient — Project World template (Stage 4, fidelity round).
@@ -121,6 +127,42 @@ export default function ProjectDetailClient({ project, related = [], index = 0, 
     [related]
   );
 
+  // Stage C arrival beat — true only when this page was reached through
+  // the Galaxy's "Enter a Project World" interaction for THIS project
+  // within the last 10s. The cover planet then carries the spotlight
+  // ring (the ring-illuminate beat continuing into the world). Read
+  // after mount (SSR-safe).
+  //
+  // The key is deliberately NOT consumed on first read: the shell
+  // remounts page content ~900ms after a client-side navigation (the
+  // TravelTransition handoff — verified on plain navigation too, not a
+  // Stage C effect), which resets this component's state. Keeping the
+  // key lets the remount replay the beat; the 10s timestamp expiry is
+  // the guard, and a stale key (or one for another world) is removed
+  // so it can never replay later.
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(STORAGE_ENTERING);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      const fresh =
+        data?.id === project?.id && Date.now() - (data.ts || 0) < 10000;
+      if (fresh) {
+        setArrived(true);
+      } else {
+        window.sessionStorage.removeItem(STORAGE_ENTERING);
+      }
+    } catch {
+      // Storage/parse failure: no arrival beat, page renders normally.
+      try {
+        window.sessionStorage.removeItem(STORAGE_ENTERING);
+      } catch {
+        // Ignore.
+      }
+    }
+  }, [project?.id]);
+
   // Render-time hue guardrail, same as the Galaxy: a later visible
   // project whose hue lands within 12° of an earlier one is nudged +37°
   // (see resolvePlanetHues). planetHue() itself is unchanged. Hooks stay
@@ -215,20 +257,49 @@ export default function ProjectDetailClient({ project, related = [], index = 0, 
             className="rounded-3xl border border-universe-outline-variant bg-universe-surface-container-lowest p-6 md:p-8"
           >
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+              {/*
+                Stage C arrival sequence — inside the cover's 600ms
+                expand, the cover content reveals in reading order:
+                eyebrow → title → description → CTAs (320ms rises,
+                80ms steps), and the cover image unmasks last (ImageReveal,
+                600ms token, 200ms delay). Reduced motion: everything
+                static, initial={false}. Transform/opacity only.
+              */}
               <div className="flex flex-col gap-5 lg:col-span-6">
-                <div className="flex items-center gap-4">
-                  <PlanetEmblem project={project} size="cover" selected hue={planetHues.get(project)} />
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION.surfaceEnter.duration, ease: EASE_CINEMATIC, delay: reducedMotion ? 0 : 0.05 }}
+                  className="flex items-center gap-4"
+                >
+                  <PlanetEmblem project={project} size="cover" selected spotlight={arrived} hue={planetHues.get(project)} />
                   <span className="font-label text-label-md text-universe-primary">
                     World {String((index ?? 0) + 1).padStart(2, "0")} · {catLabel ?? "Project World"}
                   </span>
-                </div>
-                <h1 className="font-display text-display-lg-mobile text-universe-on-surface text-balance md:text-display-lg">
+                </motion.div>
+                <motion.h1
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION.surfaceEnter.duration, ease: EASE_CINEMATIC, delay: reducedMotion ? 0 : 0.12 }}
+                  className="font-display text-display-lg-mobile text-universe-on-surface text-balance md:text-display-lg"
+                >
                   {project.title}
-                </h1>
-                <p className="max-w-3xl font-body text-body-lg text-universe-on-surface-variant text-pretty">
+                </motion.h1>
+                <motion.p
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION.surfaceEnter.duration, ease: EASE_CINEMATIC, delay: reducedMotion ? 0 : 0.2 }}
+                  className="max-w-3xl font-body text-body-lg text-universe-on-surface-variant text-pretty"
+                >
                   {project.description}
-                </p>
-                <ProjectLinkButtons project={project} />
+                </motion.p>
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION.surfaceEnter.duration, ease: EASE_CINEMATIC, delay: reducedMotion ? 0 : 0.28 }}
+                >
+                  <ProjectLinkButtons project={project} />
+                </motion.div>
               </div>
               <div className="lg:col-span-6">
                 <ProjectVisual
@@ -237,6 +308,9 @@ export default function ProjectDetailClient({ project, related = [], index = 0, 
                   variant="desktop"
                   caption="Application Cover"
                   sizing="cover"
+                  reveal
+                  playOnMount
+                  revealDelay={0.2}
                 />
               </div>
             </div>

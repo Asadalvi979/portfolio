@@ -331,6 +331,100 @@
     }
   }
 
+  /* --- Stage C — Galaxy motion (Premium Cinematic Motion Upgrade) --- */
+  /* Orbiting moon dot — one slow lap of its planet's tilted ellipse
+     (transform-only rotation; the parent carries the ellipse tilt, so
+     the dot traces the ellipse on screen, not a circle). Duration comes
+     from --ring-orbit-duration (40–80s per planet, inside the 30–90s
+     ambient token). Frozen by the pause control / off-screen rule /
+     reduced motion, exactly like .animate-ambient-spin. */
+  .animate-ring-orbit {
+    animation: ringOrbit var(--ring-orbit-duration, 45s) linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes ringOrbit {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Entering spotlight — a bright champagne ring that flashes around the
+     planet being entered (focus beat of "Enter a Project World"). One-shot
+     700ms; the keyframes carry the ellipse transform because an animation
+     overrides the inline transform. Deliberately NOT frozen by the pause
+     control — an entrance beat must never stick half-played. */
+  .animate-ring-flash {
+    animation: ringFlash 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes ringFlash {
+    0% {
+      opacity: 0;
+      transform: rotate(-18deg) scaleY(0.42) scale(0.92);
+    }
+    35% {
+      opacity: 1;
+      transform: rotate(-18deg) scaleY(0.42) scale(1.02);
+    }
+    100% {
+      opacity: 0.9;
+      transform: rotate(-18deg) scaleY(0.42) scale(1.06);
+    }
+  }
+
+  /* Selected-planet settle — the large preview planet scales gently into
+     place (0.94 → 1) over the 380ms selection token when the selection
+     changes. One-shot, transform-only; the preview article remounts per
+     selected project, so the settle replays once per selection, never
+     continuously. */
+  .animate-planet-settle {
+    animation: planetSettle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes planetSettle {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Selected-planet scaling on the emblem itself — the orb grows 6% over
+     the 380ms selection token (with its glow), while hover stays on the
+     fast 150ms state-change token on the outer wrapper. Transform and
+     box-shadow only; the global reduced-motion rule collapses the
+     transition to instant. */
+  .planet-emblem-orb {
+    transition:
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .planet-emblem-orb[data-selected="true"] {
+    transform: scale(1.06);
+  }
+
+  /* Entering dim — while a world is being entered, the other orbit rows
+     fade to 45% over the 320ms surface-enter token so the selected planet
+     holds the focus. The transition lives on the row itself (not the
+     dimming class) so it eases back in both directions. */
+  .galaxy-orbit-row {
+    transition: opacity 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .galaxy-entering .galaxy-orbit-row:not(.galaxy-orbit-row--entering) {
+    opacity: 0.45;
+  }
+
   /* --- Stage B — Origin entrance (one-shot, opacity/transform only) --- */
   /* Gradual celestial atmosphere reveal: the whole Origin sky (stars,
      nebula, rings, vignette) fades in over the ~1s entrance token.
@@ -439,7 +533,8 @@
 [data-motion-paused="true"] .animate-starfield-drift,
 [data-motion-paused="true"] .animate-orbit-slow,
 [data-motion-paused="true"] .animate-twinkle,
-[data-motion-paused="true"] .animate-ambient-spin {
+[data-motion-paused="true"] .animate-ambient-spin,
+[data-motion-paused="true"] .animate-ring-orbit {
   animation-play-state: paused !important;
 }
 
@@ -456,7 +551,8 @@
 .universe-ambient-off .animate-starfield-drift,
 .universe-ambient-off .animate-orbit-slow,
 .universe-ambient-off .animate-twinkle,
-.universe-ambient-off .animate-ambient-spin {
+.universe-ambient-off .animate-ambient-spin,
+.universe-ambient-off .animate-ring-orbit {
   animation-play-state: paused !important;
 }
 
@@ -490,6 +586,7 @@
   .animate-starfield-drift,
   .animate-orbit-slow,
   .animate-ambient-spin,
+  .animate-ring-orbit,
   .animate-orbital-drift,
   .animate-surface-enter {
     animation: none !important;

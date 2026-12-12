@@ -37,17 +37,36 @@ import {
  * The optional `hue` prop carries the render-time collision guardrail
  * (resolvePlanetHues): when two visible projects collide within 12° of
  * hue, the later one is nudged +37° at render time. Without it the
- * emblem uses planetHue(project) directly. No animation on the planet
- * itself, so prefers-reduced-motion needs no change.
+ * emblem uses planetHue(project) directly. Stage C motion (spin, moon
+ * orbit, selected scale, spotlight flash) is transform/opacity only and
+ * freezes under the shared ambient rules, so prefers-reduced-motion
+ * needs no special case here.
  *
  * @param {object} props
  * @param {object} props.project
  * @param {"xs" | "cover" | "sm" | "md" | "lg" | "xl"} [props.size="md"]
  * @param {boolean} [props.selected=false] — selected planets get a
  *   champagne ring + glow so selected-world state is visible at a glance.
+ * @param {boolean} [props.spotlight=false] — Stage C "Enter a Project
+ *   World" focus beat: a bright champagne ring flashes around the planet
+ *   being entered (one-shot 700ms, `.animate-ring-flash`).
  * @param {number} [props.hue=null] — collision-adjusted hue from
  *   resolvePlanetHues(); null falls back to planetHue(project).
  * @param {string} [props.className]
+ *
+ * Stage C motion (Premium Cinematic Motion Upgrade): the procedural
+ * surface (noise texture + bands + craters) turns slowly inside the fixed
+ * orb — one full rotation per --ambient-spin-duration (45–81s, derived
+ * deterministically from the id hash, inside the 30–90s token) — while
+ * the monogram, terminator shadow and atmosphere rim stay fixed to the
+ * light source, so the planet reads as turning, not the label spinning.
+ * A moon dot orbits the tilted ellipse once per --ring-orbit-duration
+ * (40–80s). Both loops are transform-only, freeze under the pause
+ * control / off-screen / reduced motion via the shared ambient rules in
+ * globals.css, and never run for recovered Stitch art (a photograph is
+ * not a texture). The orb itself scales 6% over the 380ms selection
+ * token when selected (`.planet-emblem-orb`); hover stays on the fast
+ * 150ms token on the outer wrapper.
  */
 const SIZES = {
   xs: { orb: "h-7 w-7", text: "text-[11px]", ring: "h-[38px] w-[38px]", innerRing: null },
@@ -73,6 +92,7 @@ export default function PlanetEmblem({
   project,
   size = "md",
   selected = false,
+  spotlight = false,
   hue: hueOverride = null,
   className = "",
 }) {
@@ -80,6 +100,11 @@ export default function PlanetEmblem({
   const sizeKey = SIZES[size] ? size : "md";
   const s = SIZES[sizeKey];
   const seed = projectIdHash(project);
+  // Ambient loop durations, deterministic per planet so every world turns
+  // at its own slow pace: spin 45–81s, moon orbit 40–80s — both inside
+  // the 30–90s ambient token.
+  const spinDuration = 45 + (seed % 4) * 12;
+  const orbitDuration = 40 + (seed % 5) * 10;
   // One filter id per project (same project rendered twice on a page
   // reuses the identical filter definition, so duplicates are harmless).
   const filterId = `planet-surface-${projectSlug(project) || "world"}-${seed}`;
@@ -106,15 +131,30 @@ export default function PlanetEmblem({
   return (
     <span
       aria-hidden="true"
+      data-spotlight={spotlight || undefined}
       className={`relative inline-flex shrink-0 items-center justify-center transition-transform duration-state-change ease-state-change group-hover:scale-[1.04] ${className}`}
     >
-      {/* Orbital ring — tilted ellipse, champagne when selected. */}
+      {/* Orbital ring — tilted ellipse, champagne when selected. Hover
+          brightens an unselected ring so the hover state reads on the
+          ring as well as the orb. */}
       <span
         className={`absolute rounded-[50%] border ${
-          selected ? "border-universe-primary/80" : "border-universe-on-surface/25"
+          selected
+            ? "border-universe-primary/80"
+            : "border-universe-on-surface/25 group-hover:border-universe-primary/50"
         } ${s.ring}`}
         style={{ transform: "rotate(-18deg) scaleY(0.42)" }}
       />
+      {/* Entering spotlight — a bright ring that flashes around the planet
+          being entered (Stage C focus beat). One-shot; the keyframes carry
+          the ellipse transform. */}
+      {spotlight ? (
+        <span
+          aria-hidden="true"
+          className={`animate-ring-flash absolute rounded-[50%] border-2 border-universe-primary ${s.ring}`}
+          style={{ boxShadow: "0 0 24px hsl(42 80% 65% / 0.55)" }}
+        />
+      ) : null}
       {/* Second, fainter inner ring — lg/xl only. */}
       {s.innerRing ? (
         <span
@@ -122,17 +162,33 @@ export default function PlanetEmblem({
           style={{ transform: "rotate(-18deg) scaleY(0.42)" }}
         />
       ) : null}
-      {/* Moon dot at the ring's upper-right intersection — md and above. */}
-      {sizeKey === "md" || sizeKey === "lg" || sizeKey === "xl" ? (
+      {/* Orbiting moon dot — sm and above. The wrapper carries the same
+          tilted-ellipse transform as the ring, so the dot inside the
+          rotating child traces the ellipse on screen (one lap per
+          --ring-orbit-duration). Under reduced motion / pause the
+          animation freezes and the dot rests at the top of the ring. */}
+      {sizeKey !== "xs" ? (
         <span
-          className="absolute right-[12%] top-[6%] h-1.5 w-1.5 rounded-full bg-universe-primary"
-          style={selected ? { boxShadow: "0 0 8px hsl(42 80% 70% / 0.8)" } : undefined}
-        />
+          aria-hidden="true"
+          className={`absolute ${s.ring}`}
+          style={{ transform: "rotate(-18deg) scaleY(0.42)" }}
+        >
+          <span
+            className="animate-ring-orbit absolute inset-0"
+            style={{ "--ring-orbit-duration": `${orbitDuration}s` }}
+          >
+            <span
+              className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-universe-primary"
+              style={selected ? { boxShadow: "0 0 8px hsl(42 80% 70% / 0.8)" } : undefined}
+            />
+          </span>
+        </span>
       ) : null}
       <span
-        className={`relative flex items-center justify-center overflow-hidden rounded-full font-headline text-universe-surface-container-lowest ${s.orb} ${s.text} ${
+        className={`planet-emblem-orb relative flex items-center justify-center overflow-hidden rounded-full font-headline text-universe-surface-container-lowest ${s.orb} ${s.text} ${
           selected ? "ring-2 ring-universe-primary ring-offset-2 ring-offset-universe-surface-container-lowest" : ""
         }`}
+        data-selected={selected}
         style={{ background: litHemisphere, boxShadow: glow }}
       >
         {showImage ? (
@@ -150,6 +206,18 @@ export default function PlanetEmblem({
           />
         ) : (
           <>
+            {/* Turning surface (Stage C) — the noise texture, bands and
+                craters rotate together inside the fixed orb, one lap per
+                --ambient-spin-duration. The wrapper overflows the orb by
+                8% so the texture never exposes a bare corner mid-turn;
+                the orb's overflow-hidden clips it to the disc. The
+                monogram, terminator and atmosphere rim below stay fixed
+                to the light source. */}
+            <span
+              aria-hidden="true"
+              className="animate-ambient-spin absolute inset-[-8%]"
+              style={{ "--ambient-spin-duration": `${spinDuration}s` }}
+            >
             {/* Surface texture — seeded fractal noise, blended over the
                 lit hemisphere and rotated per hue for variety. */}
             <svg
@@ -210,6 +278,7 @@ export default function PlanetEmblem({
                 }}
               />
             ))}
+            </span>
             {/* Terminator shadow — darkens the lower-right limb. */}
             <span
               aria-hidden="true"
