@@ -78,6 +78,16 @@ export async function readData(filename) {
 }
 
 export async function writeData(filename, data) {
+  // Defense-in-depth: Vercel Preview deployments read the production Redis
+  // database, so a write here must never reach it. The per-route guard in
+  // previewWriteGuardResponse() refuses the request first; this check stops
+  // any future route that forgets to call it. Production and local dev are
+  // unaffected (VERCEL_ENV is "production" or unset there).
+  if (isPreviewDeployment()) {
+    console.warn(`writeData: refused write to ${filename} on preview deployment`);
+    return false;
+  }
+
   if (redis) {
     const key = `data:${filename}`;
     await redis.set(key, data);
@@ -99,4 +109,37 @@ export function jsonResponse(data, status = 200) {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Preview write-guard
+// ---------------------------------------------------------------------------
+// Vercel Preview deployments read the production Redis database (the live
+// preview shows all 4 projects, which exist only in production Redis), so
+// mutating API routes must refuse writes in code on previews. This is the
+// single central check: every mutating handler calls
+// previewWriteGuardResponse() first and returns its 403 response when it is
+// non-null. Production (VERCEL_ENV === "production") and local dev
+// (VERCEL_ENV unset) are unaffected. Env scoping — KV_REST_API_URL /
+// KV_REST_API_TOKEN, ADMIN_EMAIL / ADMIN_PASSWORD, AUTH_SECRET and
+// RESEND_API_KEY set to Production-only in Vercel — remains the primary
+// control; this guard is defense-in-depth in case a variable is ever
+// exposed to Preview.
+//
+// NOT guarded: GET reads, and /api/auth/login + /api/auth/logout. Login
+// mints a stateless HMAC cookie and writes no portfolio data (its Redis
+// use is only a failed-attempt counter), and with ADMIN_* scoped to
+// Production-only it cannot succeed on a preview at all. Even a logged-in
+// preview session cannot write anything — every data write and the contact
+// email send below are guarded.
+
+export const isPreviewDeployment = () =>
+  process.env.VERCEL_ENV === "preview";
+
+export const PREVIEW_WRITE_DISABLED_MESSAGE =
+  "Writes are disabled on preview deployments";
+
+export function previewWriteGuardResponse() {
+  if (!isPreviewDeployment()) return null;
+  return jsonResponse({ error: PREVIEW_WRITE_DISABLED_MESSAGE }, 403);
 }

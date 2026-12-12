@@ -7,7 +7,7 @@ export default function SkillsPage() {
   const [showForm, setShowForm] = useState(false);
   const [editName, setEditName] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ name: "", level: 80 });
+  const [form, setForm] = useState({ name: "", level: 80, category: "" });
 
   useEffect(() => { fetchSkills(); }, []);
 
@@ -18,20 +18,25 @@ export default function SkillsPage() {
     setLoading(false);
   }
 
-  function resetForm() { setForm({ name: "", level: 80 }); setEditName(null); setShowForm(false); }
+  function resetForm() { setForm({ name: "", level: 80, category: "" }); setEditName(null); setShowForm(false); }
 
   function startEdit(skill) {
-    setForm({ name: skill.name, level: skill.level });
+    setForm({ name: skill.name, level: skill.level, category: skill.category || "" });
     setEditName(skill.name);
     setShowForm(true);
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
+    // `category` is optional: a blank value stores "" and the constellation
+    // keeps its presentation-only grouping for that skill (see
+    // src/lib/skill-constellation.js). The skills API passes the body
+    // through unchanged, so no API change is needed.
+    const body = { ...form, category: (form.category || "").trim() };
     if (editName) {
-      await fetch(`/api/skills/${encodeURIComponent(editName)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      await fetch(`/api/skills/${encodeURIComponent(editName)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     } else {
-      await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     }
     resetForm();
     fetchSkills();
@@ -71,6 +76,12 @@ export default function SkillsPage() {
                 <input type="range" id="skill-level" min="0" max="100" value={form.level} onChange={(e) => setForm({ ...form, level: Number(e.target.value) })}
                   className="w-full mt-2 accent-accent" />
               </div>
+              <div>
+                <label htmlFor="skill-category" className="block text-sm text-muted mb-1">Constellation (optional)</label>
+                <input id="skill-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-dark border border-dark-200 text-white placeholder-muted/50 focus:outline-none focus:border-accent/50 transition-all text-sm"
+                  placeholder="e.g. Frontend — blank keeps auto-grouping" />
+              </div>
             </div>
             <div className="flex gap-3">
               <button type="submit" className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm font-medium hover:bg-accent-dark transition-colors">
@@ -93,7 +104,12 @@ export default function SkillsPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-white font-heading font-bold">{skill.name}</h3>
-                  <span className="text-accent text-sm font-mono">{skill.level}%</span>
+                  <span className="flex items-center gap-2">
+                    {skill.category ? (
+                      <span className="px-2 py-0.5 rounded-lg bg-accent/10 text-accent text-xs font-medium">{skill.category}</span>
+                    ) : null}
+                    <span className="text-accent text-sm font-mono">{skill.level}%</span>
+                  </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-dark-200 overflow-hidden">
                   <div className="h-full rounded-full bg-gradient-to-r from-accent to-accent-light transition-all duration-500" style={{ width: `${skill.level}%` }} />

@@ -1,4 +1,4 @@
-import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
+import { readData, writeData, jsonResponse, previewWriteGuardResponse } from "@/lib/apiHelper";
 
 export async function GET(_, { params }) {
   const categories = await readData("categories.json");
@@ -8,6 +8,8 @@ export async function GET(_, { params }) {
 }
 
 export async function PUT(req, { params }) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   const body = await req.json();
   const categories = await readData("categories.json");
   const idx = categories.findIndex((c) => c.id === params.id);
@@ -18,6 +20,8 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(_, { params }) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   let categories = await readData("categories.json");
   categories = categories.filter((c) => c.id !== params.id);
   await writeData("categories.json", categories);

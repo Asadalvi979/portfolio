@@ -1,45 +1,57 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { CelestialBackground, UniverseButton } from "@/components/universe";
 
+/**
+ * Global 404 — Digital Universe tokens.
+ *
+ * Previously the legacy light/blue palette (bg-light-50, bright-blue
+ * accent button), which broke the celestial luxury palette on every
+ * mistyped URL and on missing project worlds (/projects/[id] calls
+ * notFound() for unknown ids, e.g. Green Mart locally). Same structure
+ * and copy, universe surfaces + champagne primary action.
+ */
 export default function NotFound() {
+  const reducedMotion = useReducedMotion();
+  // Stage 7: the 404 entrance respects reduced motion — static when
+  // preferred, never hiding content behind an animation.
+  const fadeUp = (delay = 0) => ({
+    initial: reducedMotion ? false : { opacity: 0, y: 20 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.32, ease: [0.2, 0, 0, 1], delay: reducedMotion ? 0 : delay },
+  });
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-light-50 dark:bg-dark px-4">
-      <div className="text-center max-w-md">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <h1 className="text-8xl font-bold font-heading text-gradient">404</h1>
-          <p className="text-2xl font-bold font-heading text-text-dark dark:text-text mt-4">
-            Page Not Found
-          </p>
-          <p className="text-light-400 dark:text-muted mt-2">
-            The page you are looking for does not exist or has been moved.
-          </p>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center"
-        >
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-accent text-white rounded-xl font-semibold text-sm hover:bg-accent-dark transition-all shadow-lg shadow-accent/25"
+    <CelestialBackground
+      variant="section"
+      className="bg-universe-surface-container-lowest"
+    >
+      <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+        <div className="max-w-md text-center">
+          <motion.div {...fadeUp(0)} className="mb-8">
+            <h1 className="font-display text-display-lg text-universe-primary">
+              404
+            </h1>
+            <p className="mt-4 font-headline text-headline-lg text-universe-on-surface">
+              Page Not Found
+            </p>
+            <p className="mt-2 font-body text-body-md text-universe-on-surface-variant">
+              The page you are looking for does not exist or has been moved.
+            </p>
+          </motion.div>
+          <motion.div
+            {...fadeUp(0.12)}
+            className="flex flex-col items-center justify-center gap-4 sm:flex-row"
           >
-            Go Home
-          </Link>
-          <Link
-            href="/projects"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-light-300 dark:border-dark-300/50 text-text-dark dark:text-text rounded-xl font-semibold text-sm hover:bg-light-200 dark:hover:bg-dark-200 transition-all"
-          >
-            View Projects
-          </Link>
-        </motion.div>
+            <UniverseButton href="/">Go Home</UniverseButton>
+            <UniverseButton variant="secondary" href="/projects">
+              View Projects
+            </UniverseButton>
+          </motion.div>
+        </div>
       </div>
-    </div>
+    </CelestialBackground>
   );
 }

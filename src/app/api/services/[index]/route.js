@@ -1,4 +1,4 @@
-import { readData, writeData, jsonResponse } from "@/lib/apiHelper";
+import { readData, writeData, jsonResponse, previewWriteGuardResponse } from "@/lib/apiHelper";
 
 export async function GET(_, { params }) {
   const data = await readData("services.json");
@@ -8,6 +8,8 @@ export async function GET(_, { params }) {
 }
 
 export async function PUT(req, { params }) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   const body = await req.json();
   const data = await readData("services.json");
   const idx = Number(params.index);
@@ -18,6 +20,8 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(_, { params }) {
+  const previewGuard = previewWriteGuardResponse();
+  if (previewGuard) return previewGuard;
   let data = await readData("services.json");
   const idx = Number(params.index);
   if (idx < 0 || idx >= data.length) return jsonResponse({ error: "Not found" }, 404);

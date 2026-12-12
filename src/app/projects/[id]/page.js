@@ -1,11 +1,20 @@
+import { notFound } from "next/navigation";
 import { readData } from "@/lib/apiHelper";
+import { toPublicProject, toPublicProjects } from "@/lib/public-project";
 import ProjectDetailClient from "./ProjectDetailClient";
 
 export default async function ProjectDetail({ params }) {
-  const projects = await readData("projects.json");
-  const project = Array.isArray(projects)
-    ? projects.find((p) => p.id === Number(params.id))
-    : null;
+  const [projects, categories] = await Promise.all([
+    readData("projects.json"),
+    readData("categories.json"),
+  ]);
+  const list = Array.isArray(projects) ? projects : [];
+  const index = list.findIndex((p) => p.id === Number(params.id));
+  const project = index >= 0 ? list[index] : null;
+  if (!project) notFound();
+  // Related worlds: every OTHER real record, in record order. Each links
+  // to its own /projects/[id] page — never a shared detail link.
+  const related = project ? list.filter((p) => p.id !== project.id) : [];
 
   const breadcrumbSchema = project
     ? {
@@ -27,7 +36,17 @@ export default async function ProjectDetail({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
         />
       )}
-      <ProjectDetailClient project={project} />
+      {/*
+        Only the public rendering fields cross into the client (see
+        src/lib/public-project.js) — the full record and the full related
+        records never enter the RSC payload.
+      */}
+      <ProjectDetailClient
+        project={toPublicProject(project)}
+        related={toPublicProjects(related)}
+        index={index}
+        categories={Array.isArray(categories) ? categories : []}
+      />
     </>
   );
 }

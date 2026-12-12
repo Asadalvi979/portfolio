@@ -1,23 +1,34 @@
-import { Inter, Poppins, JetBrains_Mono } from "next/font/google";
+import { Cormorant, Lato, Spline_Sans_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import LayoutContent from "@/components/LayoutContent";
+import { readData } from "@/lib/apiHelper";
+import { hasPublishedPosts } from "@/lib/journal";
 
-const inter = Inter({
+// Digital Universe typography (design-system MD):
+// Cormorant — display/headlines; Lato — body/nav; Spline Sans Mono — labels.
+// display: swap; latin subset. System fallbacks (Georgia / system sans /
+// ui-monospace) are declared in tailwind.config.js font families.
+const cormorant = Cormorant({
   subsets: ["latin"],
+  weight: ["500", "600"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-display",
+});
+
+const lato = Lato({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
   variable: "--font-body",
 });
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-heading",
-});
-
-const jetbrainsMono = JetBrains_Mono({
+const splineSansMono = Spline_Sans_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
-  variable: "--font-code",
+  display: "swap",
+  variable: "--font-label",
 });
 
 const SITE_URL = "https://www.asadullahsadiq.me";
@@ -29,7 +40,13 @@ export const metadata = {
     template: "%s | Asadullah Sadiq",
   },
   description:
-    "Asadullah Sadiq — Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with React, Next.js, Django, and PHP. Available for freelance projects and full-time opportunities.",
+    // Stage A: stack wording matches the verified data only — skills.json /
+    // techStack.json / projects.json list HTML, CSS, JavaScript, Bootstrap,
+    // Django, PHP, MySQL, SQLite, C++, Python. React / Next.js /
+    // TypeScript / MongoDB are NOT in his verified stack, so they are not
+    // claimed here (the site itself runs on Next.js, but that is the
+    // implementation detail, not his skill claim).
+    "Asadullah Sadiq — Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with Django, PHP, JavaScript, and MySQL. Available for freelance projects and full-time opportunities.",
   keywords: [
     "Asadullah Sadiq",
     "Full Stack Developer in Sahiwal",
@@ -40,7 +57,7 @@ export const metadata = {
     "Full Stack Developer",
     "Web Developer",
     "Freelance Web Developer",
-    "React Developer",
+    "PHP Developer",
     "Django Developer",
     "Portfolio",
   ],
@@ -95,7 +112,7 @@ const personSchema = {
   email: "mailto:asadullahsadiqalvi@gmail.com",
   jobTitle: "Full Stack Developer",
   description:
-    "Asadullah Sadiq is a Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with React, Next.js, Django, and PHP.",
+    "Asadullah Sadiq is a Full Stack Developer in Sahiwal, Pakistan, building scalable web applications with Django, PHP, JavaScript, and MySQL.",
   address: {
     "@type": "PostalAddress",
     addressLocality: "Sahiwal",
@@ -123,8 +140,8 @@ const personSchema = {
   knowsAbout: [
     "Full Stack Development",
     "Web Development",
-    "React",
-    "Next.js",
+    "JavaScript",
+    "Bootstrap",
     "Django",
     "PHP",
     "MySQL",
@@ -145,11 +162,35 @@ const websiteSchema = {
   author: { "@type": "Person", name: "Asadullah Sadiq" },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // Stage 2 shared chrome data (server-read once per render; readData is
+  // cached 30s and falls back to src/data JSON locally, Redis in prod):
+  // - hasJournal: true only when >= 1 post is published — the Journal is
+  //   hidden from nav / map / footer at 0 posts and appears automatically
+  //   when the first post is published (see src/lib/journal.js).
+  // - profile + socials: verified contact details for the footer, from
+  //   profile.json / socials.json — never Stitch placeholder copy.
+  const [journalLive, profile, socials] = await Promise.all([
+    hasPublishedPosts(),
+    readData("profile.json"),
+    readData("socials.json"),
+  ]);
+  const chrome = {
+    hasJournal: journalLive,
+    profile: profile ?? {},
+    socials: Array.isArray(socials) ? socials : [],
+  };
+
   return (
     <html lang="en" className="dark">
       <body
-        className={`${inter.variable} ${poppins.variable} ${jetbrainsMono.variable} ${inter.className}`}
+        className={`${cormorant.variable} ${lato.variable} ${splineSansMono.variable} ${lato.className}`}
+        style={{
+          // Aliases so existing components using --font-heading / --font-code
+          // keep resolving until later stages replace them.
+          "--font-heading": "var(--font-display)",
+          "--font-code": "var(--font-label)",
+        }}
       >
         <script
           type="application/ld+json"
@@ -159,7 +200,7 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        <LayoutContent>{children}</LayoutContent>
+        <LayoutContent chrome={chrome}>{children}</LayoutContent>
         <Analytics />
       </body>
     </html>

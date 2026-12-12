@@ -2,6 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Digital Universe design tokens — source of truth:
+ * stitch/digital_universe_design_system.md
+ * Every token is a CSS variable; Tailwind reads them via the `universe.*`
+ * color scale in tailwind.config.js. Never hardcode a hex value in a
+ * component — use the token.
+ */
+:root {
+  /* Champagne primary */
+  --color-primary: #f5d592;
+  --color-primary-rgb: 245 213 146;
+  --color-on-primary: #3f2e00;
+  --color-on-primary-rgb: 63 46 0;
+  --color-primary-container: #d8b979;
+  --color-primary-container-rgb: 216 185 121;
+  --color-on-primary-container: #5f4914;
+  --color-on-primary-container-rgb: 95 73 20;
+  /* Celestial blue secondary */
+  --color-secondary: #9fcafe;
+  --color-secondary-rgb: 159 202 254;
+  --color-on-secondary: #003258;
+  --color-on-secondary-rgb: 0 50 88;
+  --color-secondary-container: #164976;
+  --color-secondary-container-rgb: 22 73 118;
+  --color-on-secondary-container: #8db8eb;
+  --color-on-secondary-container-rgb: 141 184 235;
+  /* Starlight silver tertiary */
+  --color-tertiary: #ced7ff;
+  --color-tertiary-rgb: 206 215 255;
+  --color-on-tertiary: #232f53;
+  --color-on-tertiary-rgb: 35 47 83;
+  --color-tertiary-container: #b0bbe8;
+  --color-tertiary-container-rgb: 176 187 232;
+  --color-on-tertiary-container: #3f4a71;
+  --color-on-tertiary-container-rgb: 63 74 113;
+  /* Error */
+  --color-error: #ffb4ab;
+  --color-error-rgb: 255 180 171;
+  --color-on-error: #690005;
+  --color-on-error-rgb: 105 0 5;
+  --color-error-container: #93000a;
+  --color-error-container-rgb: 147 0 10;
+  --color-on-error-container: #ffdad6;
+  --color-on-error-container-rgb: 255 218 214;
+  /* Background / surface — deep midnight, never pure black */
+  --color-background: #10131d;
+  --color-background-rgb: 16 19 29;
+  --color-on-background: #e0e2f0;
+  --color-on-background-rgb: 224 226 240;
+  --color-surface: #10131d;
+  --color-surface-rgb: 16 19 29;
+  --color-surface-dim: #10131d;
+  --color-surface-dim-rgb: 16 19 29;
+  --color-surface-bright: #363944;
+  --color-surface-bright-rgb: 54 57 68;
+  --color-surface-container-lowest: #0b0e18;
+  --color-surface-container-lowest-rgb: 11 14 24;
+  --color-surface-container-low: #181b25;
+  --color-surface-container-low-rgb: 24 27 37;
+  --color-surface-container: #1c1f2a;
+  --color-surface-container-rgb: 28 31 42;
+  --color-surface-container-high: #272a34;
+  --color-surface-container-high-rgb: 39 42 52;
+  --color-surface-container-highest: #32343f;
+  --color-surface-container-highest-rgb: 50 52 63;
+  --color-on-surface: #e0e2f0;
+  --color-on-surface-rgb: 224 226 240;
+  --color-surface-variant: #4d463a;
+  --color-surface-variant-rgb: 77 70 58;
+  --color-on-surface-variant: #d0c5b5;
+  --color-on-surface-variant-rgb: 208 197 181;
+  /* Outlines */
+  --color-outline: #999081;
+  --color-outline-rgb: 153 144 129;
+  --color-outline-variant: #4d463a;
+  --color-outline-variant-rgb: 77 70 58;
+  /* Inverse */
+  --color-inverse-surface: #e0e2f0;
+  --color-inverse-surface-rgb: 224 226 240;
+  --color-inverse-on-surface: #2d303b;
+  --color-inverse-on-surface-rgb: 45 48 59;
+  --color-inverse-primary: #735b25;
+  --color-inverse-primary-rgb: 115 91 37;
+  --color-shadow: #000000;
+  --color-shadow-rgb: 0 0 0;
+  --color-scrim: #000000;
+  --color-scrim-rgb: 0 0 0;
+
+  /* Motion tokens (design-system MD) */
+  --motion-state-change: 150ms ease-out;
+  --motion-surface-enter: 320ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-orbital-drift: 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Stage A: the one shared cinematic easing for the motion upgrade —
+     cubic-bezier(0.22, 1, 0.36, 1), proven in the V2-B reference. */
+  --motion-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-destination: 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-screenshot-reveal: 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   * {
     margin: 0;
@@ -14,14 +113,15 @@
   }
 
   body {
-    font-family: var(--font-body), sans-serif;
-    @apply bg-light-50 text-text-dark dark:bg-dark dark:text-text;
+    font-family: var(--font-body), system-ui, sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-on-background);
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: rgba(59, 130, 246, 0.3);
-    color: #F8FAFC;
+    background-color: rgba(245, 213, 146, 0.35);
+    color: #e0e2f0;
   }
 
   ::-webkit-scrollbar {
@@ -29,22 +129,49 @@
   }
 
   ::-webkit-scrollbar-track {
-    @apply bg-light-100 dark:bg-dark-100;
+    background: var(--color-surface-container-lowest);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #3B82F6;
+    background: #d8b979;
     border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #2563EB;
+    background: #f5d592;
+  }
+
+  /*
+   * Accessible focus: 2px champagne outline with offset, on every
+   * keyboard-focusable element. Never remove the outline without a
+   * replacement — :focus-visible keeps mouse users free of the ring.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Links inside prose keep a visible underline affordance on focus. */
+  a:focus-visible {
+    outline-offset: 3px;
   }
 }
 
 @layer components {
   .section-container {
     @apply max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12;
+  }
+
+  /* Digital Universe content grid: 1184px, 48px desktop / 20px mobile padding.
+     Stitch proportions win at every width, including 2xl: the grid
+     deliberately does NOT widen to 1600px on wide monitors (the old
+     master's 2xl widening lives only in the legacy `.section-container`,
+     used by /resume, which is not a universe destination). Wide-viewport
+     presence comes from the full-bleed celestial background and the
+     orbital field, not from stretching text across the viewport. */
+  .universe-container {
+    @apply max-w-universe mx-auto px-5 lg:px-12;
   }
 
   .section-padding {
@@ -82,6 +209,32 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /* --- Digital Universe motion utilities (transform/opacity only) --- */
+  .motion-state-change {
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  .motion-surface-enter {
+    animation: surfaceEnter 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .motion-orbital-drift {
+    animation: orbitalDrift 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Staggered reveal: set --universe-stagger-index (0-based) on each child
+     of a .motion-stagger group; delay steps in 60ms increments. */
+  .motion-stagger > * {
+    animation: surfaceEnter 320ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--universe-stagger-index, 0) * 60ms);
+  }
+
+  /* Hairline orbital divider used between universe sections */
+  .universe-divider {
+    border-color: var(--color-outline-variant);
+  }
 }
 
 @layer utilities {
@@ -90,7 +243,7 @@
   }
 
   .bg-grid {
-    background-image: 
+    background-image:
       linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
       linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
     background-size: 50px 50px;
@@ -105,32 +258,260 @@
     -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
   }
 
-  .floating-icon {
-    animation: floatIcon 8s ease-in-out infinite;
+  /* Slow nebula drift — transform-only, ±16px over 48s, Origin/Galaxy only.
+     Deliberate ambient movement (not a state change); fully removed under
+     reduced motion. The blur on the blobs is static, never animated. */
+  .animate-nebula-drift {
+    animation: nebulaDrift 48s ease-in-out infinite alternate;
     will-change: transform;
   }
 
-  @keyframes floatIcon {
-    0%,
-    100% {
-      transform: translate(0, 0) rotate(0deg);
+  @keyframes nebulaDrift {
+    from {
+      transform: translate3d(-16px, -8px, 0);
     }
-    25% {
-      transform: translate(10px, -15px) rotate(5deg);
-    }
-    50% {
-      transform: translate(-10px, 10px) rotate(-5deg);
-    }
-    75% {
-      transform: translate(5px, 15px) rotate(3deg);
+    to {
+      transform: translate3d(16px, 10px, 0);
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .floating-icon {
-      animation: none;
+  /* Slow starfield drift — the whole sky breathes ±8px over 90s
+     (transform-only, Origin/Galaxy only). Stars keep their individual
+     twinkle; the drift is the sky itself moving, not the stars. */
+  .animate-starfield-drift {
+    animation: starfieldDrift 90s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes starfieldDrift {
+    from {
+      transform: translate3d(-8px, -5px, 0);
+    }
+    to {
+      transform: translate3d(8px, 6px, 0);
     }
   }
+
+  /* Gentle orbital motion — a group of dots rides its orbit circle once
+     every 120s (transform-only rotation about the SVG centre). Used by
+     the Origin field's inner-orbit dots so the field feels alive without
+     the ellipses themselves ever moving. */
+  .animate-orbit-slow {
+    animation: orbitSlow 120s linear infinite;
+    transform-box: view-box;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  @keyframes orbitSlow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Slow ambient spin for planet discs — one full rotation per
+     --ambient-spin-duration (default 60s, inside the 30–90s token range).
+     Transform-only, linear; later stages apply it to procedural planet
+     textures so the worlds turn almost imperceptibly. Frozen by the
+     pause control (see below) and removed under reduced motion. */
+  .animate-ambient-spin {
+    animation: ambientSpin var(--ambient-spin-duration, 60s) linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes ambientSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* --- Stage C — Galaxy motion (Premium Cinematic Motion Upgrade) --- */
+  /* Orbiting moon dot — one slow lap of its planet's tilted ellipse
+     (transform-only rotation; the parent carries the ellipse tilt, so
+     the dot traces the ellipse on screen, not a circle). Duration comes
+     from --ring-orbit-duration (40–80s per planet, inside the 30–90s
+     ambient token). Frozen by the pause control / off-screen rule /
+     reduced motion, exactly like .animate-ambient-spin. */
+  .animate-ring-orbit {
+    animation: ringOrbit var(--ring-orbit-duration, 45s) linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes ringOrbit {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Entering spotlight — a bright champagne ring that flashes around the
+     planet being entered (focus beat of "Enter a Project World"). One-shot
+     700ms; the keyframes carry the ellipse transform because an animation
+     overrides the inline transform. Deliberately NOT frozen by the pause
+     control — an entrance beat must never stick half-played. */
+  .animate-ring-flash {
+    animation: ringFlash 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes ringFlash {
+    0% {
+      opacity: 0;
+      transform: rotate(-18deg) scaleY(0.42) scale(0.92);
+    }
+    35% {
+      opacity: 1;
+      transform: rotate(-18deg) scaleY(0.42) scale(1.02);
+    }
+    100% {
+      opacity: 0.9;
+      transform: rotate(-18deg) scaleY(0.42) scale(1.06);
+    }
+  }
+
+  /* Selected-planet settle — the large preview planet scales gently into
+     place (0.94 → 1) over the 380ms selection token when the selection
+     changes. One-shot, transform-only; the preview article remounts per
+     selected project, so the settle replays once per selection, never
+     continuously. */
+  .animate-planet-settle {
+    animation: planetSettle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes planetSettle {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Selected-planet scaling on the emblem itself — the orb grows 6% over
+     the 380ms selection token (with its glow), while hover stays on the
+     fast 150ms state-change token on the outer wrapper. Transform and
+     box-shadow only; the global reduced-motion rule collapses the
+     transition to instant. */
+  .planet-emblem-orb {
+    transition:
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .planet-emblem-orb[data-selected="true"] {
+    transform: scale(1.06);
+  }
+
+  /* Entering dim — while a world is being entered, the other orbit rows
+     fade to 45% over the 320ms surface-enter token so the selected planet
+     holds the focus. The transition lives on the row itself (not the
+     dimming class) so it eases back in both directions. */
+  .galaxy-orbit-row {
+    transition: opacity 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .galaxy-entering .galaxy-orbit-row:not(.galaxy-orbit-row--entering) {
+    opacity: 0.45;
+  }
+
+  /* --- Stage B — Origin entrance (one-shot, opacity/transform only) --- */
+  /* Gradual celestial atmosphere reveal: the whole Origin sky (stars,
+     nebula, rings, vignette) fades in over the ~1s entrance token.
+     One-shot — never frozen by the pause control, and the reduced-motion
+     rule below collapses it to instant. */
+  .animate-atmosphere-enter {
+    animation: atmosphereEnter 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
+  }
+
+  @keyframes atmosphereEnter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Destination cards appearing in a coordinated sequence: a short rise
+     + fade over the 600ms orbital-drift token. Delay comes from an inline
+     `animation-delay` per card (Galaxy last). Fill `both` holds the
+     pre-delay state (invisible but still clickable — opacity never
+     blocks pointer events) and the final state. Reduced motion collapses
+     the duration/delay to ~instant via the universal rule below, so the
+     cards are simply present. */
+  .animate-destination-enter {
+    animation: destinationEnter 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes destinationEnter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Centered destinations (Contact pill, Journal): their Tailwind
+     `lg:-translate-x-1/2` centering is a transform, so a plain rise
+     keyframe would fight it. Below lg the card is full-width, so the
+     plain keyframe applies; at lg the keyframe carries the -50% X
+     itself, and its final state equals the Tailwind transform exactly
+     (no snap when the animation ends). */
+  .animate-destination-enter-centered {
+    animation: destinationEnter 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @media (min-width: 1024px) {
+    .animate-destination-enter-centered {
+      animation-name: destinationEnterCentered;
+    }
+  }
+
+  @keyframes destinationEnterCentered {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  /* Project Galaxy illumination: a soft gold wash inside the featured
+     card that fades in at the end of the entrance sequence (delay set
+     inline, 550ms). Opacity only; reduced motion shows it instantly. */
+  .animate-galaxy-illuminate {
+    animation: galaxyIlluminate 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
+  }
+
+  @keyframes galaxyIlluminate {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
 }
 
 .lenis.lenis-smooth {
@@ -139,4 +520,77 @@
 
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;
+}
+
+/*
+ * Ambient-motion pause (Stage A) — the visitor's pause choice, set as
+ * `data-motion-paused="true"` on <html> by MotionProvider. Freezing with
+ * `animation-play-state: paused` (not `animation: none`) means resuming
+ * continues from the same frame instead of restarting the loop from zero.
+ * Reduced motion below still removes the animations outright.
+ */
+[data-motion-paused="true"] .animate-nebula-drift,
+[data-motion-paused="true"] .animate-starfield-drift,
+[data-motion-paused="true"] .animate-orbit-slow,
+[data-motion-paused="true"] .animate-twinkle,
+[data-motion-paused="true"] .animate-ambient-spin,
+[data-motion-paused="true"] .animate-ring-orbit {
+  animation-play-state: paused !important;
+}
+
+/*
+ * Ambient freeze while the Origin hero is off-screen (Stage B) —
+ * HomeClient adds `.universe-ambient-off` to the hero container when
+ * its IntersectionObserver reports the hero out of view. Same freeze
+ * mechanism as the pause control: play-state paused, so scrolling back
+ * resumes mid-loop instead of restarting. The one-shot entrance
+ * classes are deliberately NOT frozen — an entrance must never stick
+ * at opacity 0.
+ */
+.universe-ambient-off .animate-nebula-drift,
+.universe-ambient-off .animate-starfield-drift,
+.universe-ambient-off .animate-orbit-slow,
+.universe-ambient-off .animate-twinkle,
+.universe-ambient-off .animate-ambient-spin,
+.universe-ambient-off .animate-ring-orbit {
+  animation-play-state: paused !important;
+}
+
+/*
+ * Reduced motion — the whole site must work with no movement.
+ * All universe animations collapse to instant state changes; twinkle,
+ * drift, float and reveal animations are removed, smooth scrolling is
+ * disabled, and transitions become instant. Content never depends on an
+ * animation having run.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .motion-stagger > *,
+  .motion-surface-enter,
+  .motion-orbital-drift,
+  .animate-twinkle,
+  .animate-nebula-drift,
+  .animate-starfield-drift,
+  .animate-orbit-slow,
+  .animate-ambient-spin,
+  .animate-ring-orbit,
+  .animate-orbital-drift,
+  .animate-surface-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
